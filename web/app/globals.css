@@ -1,0 +1,488 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Light theme. Chart series and status colours are validated sets: change them only together. */
+:root {
+  color-scheme: light;
+  --bg: #f3f6fa;
+  --surface: #ffffff;
+  --surface-2: #f1f4f9;
+  --surface-3: #e4e9f1;
+  --line: #dfe5ee;
+  --line-strong: #c8d1de;
+  --ink: #111827;
+  --ink-2: #414b5c;
+  --ink-3: #5f6b7e;
+  --brand: #0d6274;
+  --brand-strong: #0a4c5b;
+  --brand-ink: #ffffff;
+  --brand-soft: #e0f1f4;
+  --brand-line: #b4d9e0;
+  --accent: #5b4bd6;
+  --accent-soft: #ebe9fb;
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
+  --series-4: #eda100;
+  --good: #0ca30c;
+  --good-ink: #006300;
+  --good-soft: #e6f5ea;
+  --warning: #fab219;
+  --warning-ink: #7a5200;
+  --warning-soft: #fdf3dc;
+  --serious: #ec835a;
+  --serious-ink: #a23b12;
+  --serious-soft: #fcebe3;
+  --critical: #d03b3b;
+  --critical-ink: #b02a2a;
+  --critical-soft: #fbe7e7;
+  --band: #d5dbe5;
+  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.05);
+  --shadow-md: 0 1px 2px rgb(16 24 40 / 0.05), 0 6px 16px rgb(16 24 40 / 0.07);
+  --shadow-lg: 0 14px 36px rgb(16 24 40 / 0.16);
+  --ring: rgb(13 98 116 / 0.25);
+  /* The page is never one flat colour: two soft glows sit behind everything. */
+  --glow-1: rgb(13 98 116 / 0.16);
+  --glow-2: rgb(91 75 214 / 0.12);
+  --glow-3: rgb(235 104 52 / 0.07);
+  --grid-dot: rgb(17 24 39 / 0.07);
+  --card-fill: rgb(255 255 255 / 0.86);
+  --btn-glow: rgb(13 98 116 / 0.35);
+  --card-top: rgb(255 255 255 / 0);
+  --sidebar: linear-gradient(180deg, #ffffff 0%, #f6f9fc 100%);
+  --brand-gradient: linear-gradient(135deg, #0d6274 0%, #1a7f8f 100%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --bg: #070d19;
+    --surface: #0f182b;
+    --surface-2: #172339;
+    --surface-3: #22314e;
+    --line: #223049;
+    --line-strong: #344869;
+    --ink: #eef2f9;
+    --ink-2: #bcc6d8;
+    --ink-3: #8e9bb3;
+    --brand: #56c8d8;
+    --brand-strong: #7ddbe8;
+    --brand-ink: #05222a;
+    --brand-soft: #123442;
+    --brand-line: #1f5868;
+    --accent: #a497ff;
+    --accent-soft: #231f4a;
+    --series-1: #3987e5;
+    --series-2: #d95926;
+    --series-3: #199e70;
+    --series-4: #c98500;
+    --good-ink: #4fd08a;
+    --good-soft: #0f2b24;
+    --warning-ink: #fbbf3c;
+    --warning-soft: #2f2712;
+    --serious-ink: #f2916a;
+    --serious-soft: #35211b;
+    --critical-ink: #f58e98;
+    --critical-soft: #381a25;
+    --band: #344869;
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35);
+    --shadow-md: 0 1px 2px rgb(0 0 0 / 0.35), 0 8px 20px rgb(0 0 0 / 0.3);
+    --shadow-lg: 0 16px 40px rgb(0 0 0 / 0.55);
+    --ring: rgb(86 200 216 / 0.3);
+    --glow-1: rgb(34 166 190 / 0.3);
+    --glow-2: rgb(122 100 245 / 0.26);
+    --glow-3: rgb(240 120 90 / 0.1);
+    --grid-dot: rgb(190 215 255 / 0.09);
+    --card-fill: rgb(15 24 43 / 0.82);
+    --btn-glow: rgb(63 182 201 / 0.45);
+    --card-top: rgb(255 255 255 / 0.05);
+    --sidebar: linear-gradient(180deg, #0f192b 0%, #0b1322 100%);
+    --brand-gradient: linear-gradient(135deg, #3fb6c9 0%, #6fd6c8 100%);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #070d19;
+  --surface: #0f182b;
+  --surface-2: #172339;
+  --surface-3: #22314e;
+  --line: #223049;
+  --line-strong: #344869;
+  --ink: #eef2f9;
+  --ink-2: #bcc6d8;
+  --ink-3: #8e9bb3;
+  --brand: #56c8d8;
+  --brand-strong: #7ddbe8;
+  --brand-ink: #05222a;
+  --brand-soft: #123442;
+  --brand-line: #1f5868;
+  --accent: #a497ff;
+  --accent-soft: #231f4a;
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --series-3: #199e70;
+  --series-4: #c98500;
+  --good-ink: #4fd08a;
+  --good-soft: #0f2b24;
+  --warning-ink: #fbbf3c;
+  --warning-soft: #2f2712;
+  --serious-ink: #f2916a;
+  --serious-soft: #35211b;
+  --critical-ink: #f58e98;
+  --critical-soft: #381a25;
+  --band: #344869;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35);
+  --shadow-md: 0 1px 2px rgb(0 0 0 / 0.35), 0 8px 20px rgb(0 0 0 / 0.3);
+  --shadow-lg: 0 16px 40px rgb(0 0 0 / 0.55);
+  --ring: rgb(86 200 216 / 0.3);
+  --glow-1: rgb(34 166 190 / 0.3);
+  --glow-2: rgb(122 100 245 / 0.26);
+    --glow-3: rgb(240 120 90 / 0.1);
+    --grid-dot: rgb(190 215 255 / 0.09);
+    --card-fill: rgb(15 24 43 / 0.82);
+    --btn-glow: rgb(63 182 201 / 0.45);
+  --card-top: rgb(255 255 255 / 0.05);
+  --sidebar: linear-gradient(180deg, #0f192b 0%, #0b1322 100%);
+  --brand-gradient: linear-gradient(135deg, #3fb6c9 0%, #6fd6c8 100%);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-line: var(--brand-line);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-good: var(--good-ink);
+  --color-good-soft: var(--good-soft);
+  --color-warning: var(--warning-ink);
+  --color-warning-soft: var(--warning-soft);
+  --color-serious: var(--serious-ink);
+  --color-serious-soft: var(--serious-soft);
+  --color-critical: var(--critical-ink);
+  --color-critical-soft: var(--critical-soft);
+  --shadow-card: var(--shadow-sm);
+  --shadow-raised: var(--shadow-md);
+  --shadow-overlay: var(--shadow-lg);
+  --font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/* The page colour and its two fixed glows belong to the root, so the moving backdrop can sit between them and
+   the content. */
+html {
+  background:
+    radial-gradient(900px 520px at 88% -8%, var(--glow-1), transparent 62%),
+    radial-gradient(760px 480px at 12% 108%, var(--glow-2), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+body {
+  min-height: 100vh;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--brand-soft);
+  color: var(--ink);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.mono {
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+}
+
+/* Surfaces. A card is slightly see-through, so the lights behind the page tint it, and has a faint light
+   edge along the top so it reads as raised. */
+.card {
+  background: linear-gradient(180deg, var(--card-top), transparent 64px), var(--card-fill);
+  transition: border-color 0.25s, box-shadow 0.25s;
+}
+
+.card:hover {
+  border-color: color-mix(in srgb, var(--brand-line) 65%, var(--line));
+  box-shadow: var(--shadow-md);
+}
+
+/* A number tile: a glow in its corner, and a highlight that follows the pointer while the tile leans. */
+.stat {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transform-style: preserve-3d;
+}
+
+.stat::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -56px;
+  right: -56px;
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--glow-1), transparent 68%);
+}
+
+.stat-attention::before {
+  background: radial-gradient(circle, color-mix(in srgb, var(--serious) 30%, transparent), transparent 68%);
+}
+
+.stat::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(260px circle at var(--gx, 50%) var(--gy, 50%), rgb(255 255 255 / 0.12), transparent 62%);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.stat:hover::after {
+  opacity: 1;
+}
+
+.sidebar {
+  background: var(--sidebar);
+}
+
+.nav-active {
+  background: linear-gradient(90deg, var(--brand-soft), color-mix(in srgb, var(--brand-soft) 25%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-line) 70%, transparent), 0 6px 18px -12px var(--btn-glow);
+}
+
+.logo-mark {
+  filter: drop-shadow(0 4px 10px var(--btn-glow));
+}
+
+.btn-primary {
+  position: relative;
+  overflow: hidden;
+  background: var(--brand-gradient);
+  color: var(--brand-ink);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 10px 24px -12px var(--btn-glow);
+}
+
+/* A band of light crosses the button when it is pointed at. */
+.btn-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 36%, rgb(255 255 255 / 0.38) 50%, transparent 64%);
+  transform: translateX(-120%);
+  transition: transform 0.75s ease;
+}
+
+.btn-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 14px 30px -12px var(--btn-glow);
+}
+
+.btn-primary:hover:not(:disabled)::after {
+  transform: translateX(120%);
+}
+
+/* A table bleeds to the card's padding edge. In a card with no padding there is nothing to bleed into. */
+.card-flush .table-bleed {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.card-flush {
+  overflow: hidden;
+}
+
+.table-bleed tbody tr:hover {
+  box-shadow: inset 3px 0 0 var(--brand);
+}
+
+/* The page title fades from ink into the brand colour and carries a short rule that draws itself in. */
+.page-title {
+  width: fit-content;
+  max-width: 100%;
+  background: linear-gradient(92deg, var(--ink) 40%, var(--brand-strong) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.page-title::after {
+  content: "";
+  display: block;
+  width: 44px;
+  height: 3px;
+  margin-top: 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--brand), var(--accent));
+  transform-origin: left;
+  animation: rule-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes rule-in {
+  from { transform: scaleX(0.3); }
+}
+
+@keyframes grow-in {
+  from { transform: scaleX(0); }
+}
+
+/* Bars and meters grow from the left when they appear. */
+.grow-x {
+  transform-origin: left;
+  animation: grow-in 1s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes bob {
+  from { transform: translateY(-3px); }
+  to { transform: translateY(3px); }
+}
+
+.bob {
+  animation: bob 2.6s ease-in-out infinite alternate;
+}
+
+/* Behind every signed-in page. */
+.backdrop-grid {
+  background-image: radial-gradient(var(--grid-dot) 1px, transparent 1.4px);
+  background-size: 26px 26px;
+  -webkit-mask-image: radial-gradient(120% 90% at 70% 0%, #000 0%, transparent 76%);
+  mask-image: radial-gradient(120% 90% at 70% 0%, #000 0%, transparent 76%);
+}
+
+.backdrop-light {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(90px);
+}
+
+.backdrop-globe {
+  opacity: 0.6;
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 38%, transparent 70%);
+  mask-image: radial-gradient(circle at 50% 50%, #000 38%, transparent 70%);
+}
+
+/* The sign-in artwork is always a night sky, whichever theme is chosen. */
+.auth-panel {
+  background:
+    radial-gradient(110% 70% at 88% 0%, #12406a 0%, transparent 60%),
+    radial-gradient(90% 60% at 0% 100%, #2c2178 0%, transparent 58%),
+    linear-gradient(160deg, #081327 0%, #050a17 100%);
+}
+
+.stars {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.75;
+  background-image:
+    radial-gradient(1.2px 1.2px at 8% 12%, #fff 50%, transparent 52%),
+    radial-gradient(1px 1px at 19% 34%, #cfe9ff 50%, transparent 52%),
+    radial-gradient(1.4px 1.4px at 31% 8%, #fff 50%, transparent 52%),
+    radial-gradient(1px 1px at 44% 22%, #d9d2ff 50%, transparent 52%),
+    radial-gradient(1.2px 1.2px at 57% 6%, #fff 50%, transparent 52%),
+    radial-gradient(1px 1px at 68% 31%, #cfe9ff 50%, transparent 52%),
+    radial-gradient(1.5px 1.5px at 82% 14%, #fff 50%, transparent 52%),
+    radial-gradient(1px 1px at 93% 40%, #d9d2ff 50%, transparent 52%),
+    radial-gradient(1px 1px at 6% 58%, #fff 50%, transparent 52%),
+    radial-gradient(1.3px 1.3px at 24% 71%, #cfe9ff 50%, transparent 52%),
+    radial-gradient(1px 1px at 39% 52%, #fff 50%, transparent 52%),
+    radial-gradient(1.2px 1.2px at 61% 64%, #d9d2ff 50%, transparent 52%),
+    radial-gradient(1px 1px at 77% 79%, #fff 50%, transparent 52%),
+    radial-gradient(1.4px 1.4px at 90% 68%, #cfe9ff 50%, transparent 52%),
+    radial-gradient(1px 1px at 14% 90%, #fff 50%, transparent 52%),
+    radial-gradient(1.1px 1.1px at 52% 88%, #fff 50%, transparent 52%);
+}
+
+.glass-chip {
+  border-radius: 16px;
+  padding: 12px 16px;
+  background: linear-gradient(140deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.04));
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.17), 0 24px 46px -18px rgb(0 0 0 / 0.75);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.text-shine {
+  background: linear-gradient(92deg, #7ddbe8 0%, #b6a8ff 60%, #ffb39a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* The form on a sign-in page sits on a glass card. */
+.auth-card {
+  background: var(--card-fill);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Inputs show a soft ring instead of the outline. */
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px var(--ring);
+}
+
+/* Thin scrollbars in the theme's colours, so a scrolling panel does not show a bright system bar. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+@keyframes shimmer {
+  0% { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+
+.skeleton {
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--surface-2) 0%, var(--surface-3) 40%, var(--surface-2) 80%);
+  background-size: 800px 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+/* Movement only, never opacity: if a paused tab never runs the animation, content is still fully visible. */
+@keyframes rise {
+  from { transform: translateY(4px); }
+  to { transform: none; }
+}
+
+.rise {
+  animation: rise 0.25s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

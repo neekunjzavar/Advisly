@@ -1,0 +1,51 @@
+# Render Blueprint for the private live demo. Synthetic data only.
+# Render has no Mumbai region, so production must move to AWS ap-south-1 (see docs/SPEC_DECISIONS.md).
+databases:
+  - name: magellan-db
+    plan: free
+    region: singapore
+    postgresMajorVersion: "16"
+
+services:
+  - type: web
+    name: magellan
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    envVars:
+      - key: ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: magellan-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CLEARANCE_SECRET
+        generateValue: true
+      - key: DEMO_MODE
+        value: "true"
+      # Password for the seeded fictional accounts. Set it in the dashboard; do not use the default.
+      - key: DEMO_PASSWORD
+        sync: false
+      # One-click role buttons stay off. If turned on in production, DEMO_ACCESS_CODE is required.
+      - key: DEMO_LOGIN
+        value: "false"
+      - key: DEMO_ACCESS_CODE
+        sync: false
+      - key: APP_URL
+        sync: false
+      # Set SMTP to send reset emails. Without it, they are shown on screen.
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      # Optional. Without either, agents run on deterministic fallbacks.
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: VLLM_BASE_URL
+        sync: false

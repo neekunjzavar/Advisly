@@ -1,0 +1,18 @@
+**/node_modules
+**/.next
+**/out
+**/dist
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/*.db*
+**/.env
+**/bin
+.git
+desktop
+mobile
+docs
+
+# Local data backups (scripts/backup.py): client data and secrets
+backups/

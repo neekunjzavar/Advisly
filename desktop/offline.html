@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Advisly</title>
+    <style>
+      body { margin: 0; display: grid; place-items: center; height: 100vh; font-family: system-ui, "Segoe UI", sans-serif; background: #121211; color: #f0efec; }
+      main { max-width: 26rem; padding: 1.5rem; }
+      h1 { font-size: 1.25rem; margin: 0 0 .5rem; }
+      p { color: #c3c2b7; line-height: 1.5; font-size: .9rem; }
+      button { margin-top: .75rem; padding: .55rem .9rem; border: 0; border-radius: 6px; background: #5fb3c6; color: #08242b; font-weight: 600; cursor: pointer; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Can't reach Advisly</h1>
+      <p>The server isn't responding. Check your connection, or confirm the server address in your Advisly configuration.</p>
+      <button onclick="location.href = new URLSearchParams(location.search).get('url')">Try again</button>
+    </main>
+  </body>
+</html>

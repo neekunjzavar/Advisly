@@ -1,0 +1,129 @@
+# Validation gates. Every generated change must pass all of these before merge.
+# Mark each job as a required status check on the protected main branch.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  compliance-gate:
+    name: Compliance rules
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.14" }
+      - run: pip install -r backend/requirements.txt -r backend/requirements-dev.txt
+      - run: pytest tests/test_compliance_rules.py -q
+        working-directory: backend
+
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: ci, POSTGRES_DB: magellan }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.14" }
+      - uses: actions/setup-go@v5
+        with: { go-version-file: router/go.mod }
+      - run: pip install -r backend/requirements.txt -r backend/requirements-dev.txt
+      - run: go build -o bin/router .
+        working-directory: router
+      - run: ruff check app tests --select E,F,I,B,UP --ignore E501,B008
+        working-directory: backend
+      - name: Tests against the sandbox venues and the real Go router
+        run: pytest -q --cov=app --cov-fail-under=80
+        working-directory: backend
+        env:
+          GO_ROUTER_BIN: ${{ github.workspace }}/router/bin/router
+          TEST_DATABASE_URL: postgresql://postgres:ci@localhost:5432/magellan
+
+  router:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: router/go.mod }
+      - run: test -z "$(gofmt -l .)"
+        working-directory: router
+      - run: go vet ./... && go test -race ./...
+        working-directory: router
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci && npx tsc --noEmit && npx next build
+        working-directory: web
+
+  contract:
+    name: API contract and generated code
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.14" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: pip install -r backend/requirements.txt
+      - name: OpenAPI schema and web types match the code
+        run: python scripts/codegen.py --check
+
+  mobile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci && npx tsc --noEmit
+        working-directory: mobile
+      - name: Bundle the app for Android and the web
+        run: |
+          npx expo export --platform android --output-dir /tmp/mobile-android
+          npx expo export --platform web --output-dir /tmp/mobile-web
+        working-directory: mobile
+
+  desktop:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci
+        working-directory: desktop
+        env: { ELECTRON_SKIP_BINARY_DOWNLOAD: "1" }
+      - run: node --check main.js && node --check preload.js
+        working-directory: desktop
+      - name: Renderer stays isolated from Node
+        working-directory: desktop
+        run: |
+          grep -q "contextIsolation: true" main.js
+          grep -q "nodeIntegration: false" main.js
+          grep -q "sandbox: true" main.js
+
+  security:
+    name: Security scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.14" }
+      - run: pip install bandit pip-audit
+      - run: bandit -q -r backend/app -ll
+      - run: pip-audit -r backend/requirements.txt
+      - name: No secrets or real identifiers in the repository
+        run: |
+          ! git grep -nE 'sk-ant-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}' -- ':!docs'

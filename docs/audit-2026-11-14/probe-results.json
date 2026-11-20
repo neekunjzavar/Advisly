@@ -1,0 +1,38 @@
+{
+  "clearance_accepts_changed_quantity_kind_instrument": true,
+  "duplicate_sell_legs": {
+    "fraction_of_holdings_sold": 1.5,
+    "holdings_gate_errors": []
+  },
+  "failed_run_retained_events": [
+    "agent.failed"
+  ],
+  "zero_scope_api_key_status": {
+    "/v1/clients": 200,
+    "/v1/clients/cl_d1280a5920b941bb": 200,
+    "/v1/clients/cl_d1280a5920b941bb/holdings": 200,
+    "/v1/proposals/prp_9c1b64510228444a": 200,
+    "/v1/invoices": 403
+  },
+  "sample_kyc_with_demo_flags_off": {
+    "http": 200,
+    "status": "verified"
+  },
+  "second_firm_invoice_number_collision": {
+    "first_numbers": [
+      "INV/2026-27/00001"
+    ],
+    "second_firm_integrity_error": true
+  },
+  "sale_lot_order": [
+    "new",
+    "old"
+  ],
+  "production_accepts_explicit_demo_flags": {
+    "demo_mode": true,
+    "demo_signup": true,
+    "sandbox_any_identity": true,
+    "sandbox_delivery": true
+  },
+  "temporal_completion_removed_during_cooldown": true
+}

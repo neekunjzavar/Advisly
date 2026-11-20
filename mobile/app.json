@@ -1,0 +1,65 @@
+{
+  "expo": {
+    "name": "Advisly",
+    "slug": "magellan",
+    "scheme": "magellan",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "plugins": [
+      "expo-secure-store",
+      "expo-status-bar",
+      "expo-web-browser",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Advisly uses the camera to photograph your PAN and Aadhaar cards and for the video identity check required by SEBI KYC rules.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Advisly lets you choose a photo of your PAN or Aadhaar card for identity verification.",
+          "cameraPermission": "Advisly uses the camera to photograph your PAN and Aadhaar cards."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Advisly can use Face ID to unlock the app instead of signing in each time."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#0f4c5c"
+        }
+      ]
+    ],
+    "ios": {
+      "bundleIdentifier": "com.magellan.ria",
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSCameraUsageDescription": "Advisly uses the camera to photograph your PAN and Aadhaar cards and for the video identity check required by SEBI KYC rules.",
+        "NSFaceIDUsageDescription": "Advisly can use Face ID to unlock the app instead of signing in each time."
+      }
+    },
+    "android": {
+      "package": "com.magellan.ria",
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.USE_FINGERPRINT"
+      ]
+    },
+    "extra": {
+      "eas": {
+        "projectId": "4a8cd4a1-3da9-472d-8c16-64b8facc306c"
+      }
+    },
+    "owner": "neekunj"
+  }
+}

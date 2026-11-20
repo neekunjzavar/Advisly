@@ -1,0 +1,24 @@
+_format_version: "3.0"
+services:
+  - name: magellan-api
+    url: http://app:8000
+    routes:
+      - name: partner-api
+        paths: ["/v1"]
+        strip_path: false
+      - name: docs
+        paths: ["/docs", "/openapi.json"]
+        strip_path: false
+    plugins:
+      - name: rate-limiting
+        config:
+          minute: 300
+          policy: local
+      - name: correlation-id
+        config:
+          header_name: X-Request-Id
+          generator: uuid
+          echo_downstream: true
+      - name: request-size-limiting
+        config:
+          allowed_payload_size: 10

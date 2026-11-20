@@ -1,0 +1,32 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.coverage
+*.db
+*.db-shm
+*.db-wal
+.env
+node_modules/
+.next/
+out/
+dist/
+.expo/
+router/bin/
+*.tsbuildinfo
+next-env.d.ts
+backend/models/
+
+# Terraform state and plugins can hold cloud secrets
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+.env*.local
+
+# Local data backups (scripts/backup.py): client data and secrets
+backups/
+
+# Local editor/assistant settings
+.claude/

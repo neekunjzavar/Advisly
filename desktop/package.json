@@ -1,0 +1,32 @@
+{
+  "name": "magellan-desktop",
+  "productName": "Advisly",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Advisly RIA platform desktop app",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis"
+  },
+  "build": {
+    "appId": "com.magellan.ria",
+    "productName": "Advisly",
+    "files": [
+      "main.js",
+      "preload.js",
+      "offline.html"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.2.3",
+    "electron-builder": "^26.18.0"
+  }
+}

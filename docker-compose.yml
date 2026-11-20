@@ -1,0 +1,129 @@
+# Full stack closest to the blueprint: Postgres with TimescaleDB, Kong in front of the API.
+#   docker compose up --build
+# Web and API: http://localhost:8000. API through Kong: http://localhost:8181/v1.
+services:
+  db:
+    image: timescale/timescaledb:latest-pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: magellan
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-magellan-local}
+      POSTGRES_DB: magellan
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U magellan"]
+      interval: 3s
+      retries: 20
+
+  # Temporal: durable, multi-day onboarding. Web UI at http://localhost:8233.
+  temporal:
+    image: temporalio/temporal:1.9.1
+    restart: unless-stopped
+    command: ["server", "start-dev", "--ip", "0.0.0.0", "--ui-port", "8233", "--db-filename", "/data/temporal.db"]
+    user: root
+    volumes:
+      - temporaldata:/data
+    ports:
+      - "${TEMPORAL_UI_PORT:-8233}:8233"
+
+  # Independent audit witness: signs and keeps every ledger checkpoint root, append-only.
+  witness:
+    build: .
+    restart: unless-stopped
+    command: ["uvicorn", "app.witness:app", "--host", "0.0.0.0", "--port", "8095"]
+    environment:
+      WITNESS_DB: /srv/witness/witness.db
+      WITNESS_TOKEN: ${WITNESS_TOKEN:-local-only-witness-token}
+    volumes:
+      - witnessdata:/srv/witness
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      temporal:
+        condition: service_started
+      witness:
+        condition: service_started
+    environment:
+      # Production settings. scripts/demo.py writes random secrets to .env on first start.
+      ENV: ${ENV:-production}
+      DATABASE_URL: postgresql://magellan:${POSTGRES_PASSWORD:-magellan-local}@db:5432/magellan
+      JWT_SECRET: ${JWT_SECRET:-local-only-jwt-secret-change-me}
+      CLEARANCE_SECRET: ${CLEARANCE_SECRET:-local-only-clearance-secret}
+      FIELD_ENCRYPTION_KEY: ${FIELD_ENCRYPTION_KEY:-}
+      APP_URL: ${APP_URL:-http://localhost:8000}
+      # Seeded fictional accounts use this password. One-click role buttons stay off.
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-Magellan@2026}
+      DEMO_LOGIN: ${DEMO_LOGIN:-false}
+      DEMO_ACCESS_CODE: ${DEMO_ACCESS_CODE:-}
+      # Email. Brevo's API when BREVO_API_KEY is set, else SMTP when SMTP_HOST is set. With neither, nothing is
+      # emailed, and in production nothing is shown on screen either.
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      MAIL_REPLY_TO: ${MAIL_REPLY_TO:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-Advisly <no-reply@advisly.local>}
+      SANDBOX_DELIVERY: ${SANDBOX_DELIVERY:-true}
+      # Demo: draft the agreement from the standard fee as soon as the client signs their risk profile.
+      AUTO_DRAFT_AGREEMENT: ${AUTO_DRAFT_AGREEMENT:-true}
+      WITNESS_URL: ${WITNESS_URL:-http://witness:8095}
+      WITNESS_TOKEN: ${WITNESS_TOKEN:-local-only-witness-token}
+      TEMPORAL_ADDRESS: ${TEMPORAL_ADDRESS:-temporal:7233}
+      TEMPORAL_UI_URL: ${TEMPORAL_UI_URL:-http://localhost:8233}
+      # Two days in real use. Set to 2 for a demo to watch a reminder fire.
+      ONBOARDING_REMINDER_MINUTES: ${ONBOARDING_REMINDER_MINUTES:-2880}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # Ollama on this computer. Blank it to run on deterministic fallbacks.
+      VLLM_BASE_URL: ${VLLM_BASE_URL:-http://host.docker.internal:11434/v1}
+      VLLM_MODEL: ${VLLM_MODEL:-llama3.1:8b}
+      VLLM_KEEP_ALIVE: ${VLLM_KEEP_ALIVE:-30m}
+      # Real embeddings for long-term memory, stored in pgvector. Pull it: ollama pull nomic-embed-text
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-nomic-embed-text}
+      # Real prices: NSE through the market-feed service (unofficial), and AMFI's daily mutual fund NAVs.
+      # Blank any of these to fall back to the labelled simulation.
+      NSE_FEED_URL: ${NSE_FEED_URL:-http://market-feed:3010}
+      NSE_POLL_SECONDS: ${NSE_POLL_SECONDS:-20}
+      AMFI_NAV_URL: ${AMFI_NAV_URL:-https://portal.amfiindia.com/spages/NAVAll.txt}
+      MF_HISTORY_URL: ${MF_HISTORY_URL:-https://api.mfapi.in/mf/{code}}
+      # Angel One SmartAPI (Publisher key): lets clients connect their own Angel One account. Blank: not offered.
+      ANGELONE_API_KEY: ${ANGELONE_API_KEY:-}
+      # Owner-only test login for scripts/angelone_check.py. Never used for clients.
+      ANGELONE_CLIENT_CODE: ${ANGELONE_CLIENT_CODE:-}
+      ANGELONE_MPIN: ${ANGELONE_MPIN:-}
+      ANGELONE_TOTP_SECRET: ${ANGELONE_TOTP_SECRET:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "${APP_PORT:-8000}:8000"
+
+  # NSE prices through the open-source stock-nse-india package. Internal only: no port on the host.
+  market-feed:
+    build: ./market-feed
+    restart: unless-stopped
+
+  kong:
+    image: kong:3.9
+    restart: unless-stopped
+    depends_on:
+      - app
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /kong/kong.yml
+      KONG_PROXY_LISTEN: 0.0.0.0:8080
+      KONG_PROXY_ACCESS_LOG: /dev/stdout
+    volumes:
+      - ./infra/kong:/kong:ro
+    ports:
+      - "${KONG_PORT:-8181}:8080"
+
+volumes:
+  dbdata:
+  temporaldata:
+  witnessdata:

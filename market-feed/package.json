@@ -1,0 +1,11 @@
+{
+  "name": "advisly-market-feed",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Internal NSE market data service for Advisly, built on stock-nse-india",
+  "type": "module",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "stock-nse-india": "1.4.0" }
+}
