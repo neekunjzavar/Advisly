@@ -27,7 +27,7 @@ interface SessionContextValue {
 const SessionContext = createContext<SessionContextValue | null>(null);
 
 async function biometricLabel(): Promise<{ available: boolean; label: string }> {
-  if (Platform.OS === "web") return { available: false, label: "Biometric unlock" };
+  if (Platform.OS === "web") return { available: false, label: "fingerprint or face" };
   const hasHardware = await LocalAuthentication.hasHardwareAsync();
   const enrolled = hasHardware && (await LocalAuthentication.isEnrolledAsync());
   const types = hasHardware ? await LocalAuthentication.supportedAuthenticationTypesAsync() : [];
@@ -39,7 +39,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [locked, setLocked] = useState(false);
-  const [bio, setBio] = useState({ available: false, enabled: false, label: "Biometric unlock" });
+  const [bio, setBio] = useState({ available: false, enabled: false, label: "fingerprint or face" });
   const [push, setPush] = useState<PushStatus | null>(null);
   const backgroundAt = useRef<number | null>(null);
 

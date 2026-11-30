@@ -33,12 +33,12 @@ export function ThemeSwitch({ className }: { className?: string }) {
     setTheme(saved === "light" || saved === "dark" ? saved : "system");
   }, []);
   return (
-    <div role="radiogroup" aria-label="Colour theme" className={cn("inline-flex rounded-lg border border-line bg-surface-2 p-0.5", className)}>
+    <div role="radiogroup" aria-label="Colour theme" className={cn("inline-flex rounded-md border border-black/25 bg-black/15 p-0.5", className)}>
       {OPTIONS.map(({ value, label, Icon }) => (
         <button key={value} type="button" role="radio" aria-checked={theme === value} title={label} aria-label={label}
           onClick={() => { setTheme(value); apply(value); }}
-          className={cn("flex size-7 items-center justify-center rounded-md transition",
-            theme === value ? "bg-surface text-ink shadow-card" : "text-ink-3 hover:text-ink")}>
+          className={cn("flex size-8 items-center justify-center rounded-[3px] transition",
+            theme === value ? "page-tab" : "text-[#fbeee0]/80 hover:text-[#fbeee0]")}>
           <Icon className="size-3.5" aria-hidden />
         </button>
       ))}

@@ -2,7 +2,7 @@
 import { CalendarCheck, Check, Circle, Eye, EyeOff, FlaskConical, MailCheck, ShieldCheck, UserCheck } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Logo } from "@/components/brand";
-import { Backdrop, Cascade, Globe, Stage } from "@/components/motion";
+import { Backdrop, Cascade } from "@/components/motion";
 import { inputClass } from "@/components/ui";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -48,7 +48,7 @@ export function useDemoMode() {
 /** Shown wherever demo mode changes what happens, so nobody mistakes it for a real verification. */
 export function DemoNotice({ children }: { children: ReactNode }) {
   return (
-    <p role="note" className="mb-4 flex items-start gap-2 rounded-lg border border-[var(--warning)] bg-[var(--warning-soft)] px-3.5 py-2.5 text-sm text-[var(--warning-ink)]">
+    <p role="note" className="mb-4 flex items-start gap-2 rounded-md border border-[var(--warning)] bg-[var(--warning-soft)] px-3.5 py-2.5 text-sm text-[var(--warning-ink)]">
       <FlaskConical className="mt-0.5 size-4 shrink-0" aria-hidden />
       <span>{children}</span>
     </p>
@@ -60,7 +60,7 @@ function DemoToggle() {
   if (!offered) return null;
   return (
     <button type="button" role="switch" aria-checked={demo} onClick={() => set(!demo)}
-      className={cn("fixed right-3 top-3 z-20 flex items-center gap-2 rounded-full border-2 px-3 py-1 text-sm font-semibold shadow-card",
+      className={cn("fixed right-3 top-3 z-20 flex min-h-9 items-center gap-2 rounded-md border-2 px-3 py-1 text-sm font-semibold shadow-card",
         demo ? "border-[var(--warning)] bg-[var(--warning)] text-black" : "border-[var(--warning)] bg-surface text-ink")}>
       <span className={cn("relative h-4 w-7 rounded-full transition-colors", demo ? "bg-black/70" : "bg-line-strong")} aria-hidden>
         <span className={cn("absolute top-0.5 size-3 rounded-full bg-white transition-[left]", demo ? "left-3.5" : "left-0.5")} />
@@ -82,34 +82,32 @@ export function AuthLayout({ heading, subtitle, children }: { heading: string; s
     <div className="grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <Backdrop globe={false} />
       <DemoToggle />
-      <div className="auth-panel relative hidden overflow-hidden p-10 text-white lg:flex lg:flex-col">
-        <div className="stars" aria-hidden />
+      {/* The book's cover: red cloth, a stitched spine and a paper label plate carrying the promise. */}
+      <div className="cover relative hidden overflow-hidden p-10 pl-20 lg:flex lg:flex-col">
+        <div aria-hidden className="absolute inset-y-0 left-0 w-12 bg-cloth-deep shadow-[inset_-8px_0_14px_-6px_rgb(0_0_0/0.45)]">
+          <div className="absolute inset-y-6 left-4 border-l-2 border-dashed border-thread/80" />
+        </div>
         <Logo inverted sub="For SEBI-registered investment advisers" className="relative" />
-        {/* The globe turns in real perspective and leans with the pointer. */}
-        <Stage className="relative my-2 min-h-[230px] flex-1">
-          <Globe interactive className="absolute inset-x-0 -inset-y-8 h-[calc(100%+4rem)] w-full" />
-        </Stage>
-        <Cascade className="relative max-w-md">
-          <p data-rise className="text-[32px] font-semibold leading-[1.15] tracking-tight">
-            Thoughtful advice for your money, <span className="text-shine">always on your terms.</span>
-          </p>
-          <ul className="mt-7 space-y-3.5">
-            {POINTS.map(({ Icon, text }) => (
-              <li key={text} data-rise className="flex gap-3 text-[15px] leading-snug text-white/85">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white/10 ring-1 ring-white/15" aria-hidden>
-                  <Icon className="size-4" />
-                </span>
-                <span className="pt-1">{text}</span>
-              </li>
-            ))}
-          </ul>
+        <Cascade className="relative my-auto max-w-xl py-10">
+          <div data-rise className="label-plate rounded-md px-9 pb-8 pt-9">
+            <p className="font-display text-[44px] leading-[1.04] text-[#231813]">Thoughtful advice for your money, always on your terms.</p>
+            <div className="mt-6 h-[6px] border-y border-[#c52c2a]" aria-hidden />
+            <ul className="mt-5 space-y-3">
+              {POINTS.map(({ Icon, text }) => (
+                <li key={text} className="flex gap-3 text-[15px] leading-snug text-[#4a392f]">
+                  <Icon className="mt-0.5 size-[18px] shrink-0 text-[#921b14]" aria-hidden />
+                  <span>{text}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         </Cascade>
-        <p className="relative mt-8 text-xs text-white/60">Northstar Sandbox Advisors · SEBI registration shown is fictional. All data is synthetic.</p>
+        <p className="relative text-xs text-[#fbeee0]/80">Northstar Sandbox Advisors · SEBI registration shown is fictional. All data is synthetic.</p>
       </div>
       <div className="flex flex-col px-4 py-8 sm:px-8">
         <div className="lg:hidden"><Logo sub="Northstar Sandbox Advisors" /></div>
         <div className="flex flex-1 items-center justify-center py-8">
-          <div className="auth-card rise w-full max-w-md rounded-2xl border border-line p-6 shadow-raised sm:p-8">
+          <div className="card rise w-full max-w-md rounded-2xl border border-line p-6 shadow-raised sm:p-8">
             {demo && (
               <DemoNotice>
                 <strong>Demo mode is on.</strong> An account opened now passes the identity record checks (Aadhaar OTP, DigiLocker, ID cards
@@ -117,15 +115,16 @@ export function AuthLayout({ heading, subtitle, children }: { heading: string; s
                 real: you upload a photo of yourself and must be in front of the camera. Never enter a real Aadhaar or PAN.
               </DemoNotice>
             )}
-            <h1 className="page-title text-[28px] font-semibold leading-tight tracking-tight">{heading}</h1>
-            {subtitle && <p className="mt-3 text-sm text-ink-2">{subtitle}</p>}
+            <h1 className="page-title text-[34px] leading-[1.08]">{heading}</h1>
+            <div className="double-rule mt-3" aria-hidden />
+            {subtitle && <p className="mt-3 text-[15px] text-ink-2">{subtitle}</p>}
             <div className="mt-7">{children}</div>
           </div>
         </div>
         <p className="flex justify-center gap-5 text-xs text-ink-3">
-          <a href="/advisors/" className="hover:text-ink hover:underline">For advisers</a>
-          <a href="/terms/" className="hover:text-ink hover:underline">Terms of Service</a>
-          <a href="/privacy/" className="hover:text-ink hover:underline">Privacy Notice</a>
+          <a href="/advisors/" className="underline-offset-2 hover:text-ink hover:underline">For advisers</a>
+          <a href="/terms/" className="underline-offset-2 hover:text-ink hover:underline">Terms of Service</a>
+          <a href="/privacy/" className="underline-offset-2 hover:text-ink hover:underline">Privacy Notice</a>
         </p>
       </div>
     </div>

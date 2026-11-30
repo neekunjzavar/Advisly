@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { PageState, type ClientCard } from "@/components/advisory";
 import { Badge, Card, Empty, PageHeader, Table, Td } from "@/components/ui";
 import { useApi } from "@/lib/api";
-import { rupees, title } from "@/lib/utils";
+import { clientCategory, rupees, title } from "@/lib/utils";
 
 export default function MyClients() {
   const clients = useApi<ClientCard[]>("/advisor/clients", { live: true });
@@ -38,7 +38,7 @@ export default function MyClients() {
             <Table head={["Client", "Stage", "Risk profile", "Value", "Attention"]} align={["left", "left", "left", "right", "left"]} minWidth={720}>
               {rows.map((c) => (
                 <tr key={c.id}>
-                  <Td><Link prefetch={false} href={`/advisor/client/?id=${c.id}`} className="font-medium hover:underline">{c.name}</Link><p className="text-xs text-ink-3">{title(c.category)}</p></Td>
+                  <Td><Link prefetch={false} href={`/advisor/client/?id=${c.id}`} className="font-medium hover:underline">{c.name}</Link><p className="text-xs text-ink-3">{clientCategory(c.category)}</p></Td>
                   <Td className="text-ink-2">{c.stage}</Td>
                   <Td>{c.risk_category ? title(c.risk_category) : <span className="text-ink-3">Not signed</span>}</Td>
                   <Td right>{rupees(c.value)}</Td>

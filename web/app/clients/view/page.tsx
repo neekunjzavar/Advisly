@@ -5,7 +5,7 @@ import { MoneyPlanSummary } from "@/components/moneyplan";
 import { ClientPortfolio, type ClientDetail } from "@/components/portfolio";
 import { ErrorNote, Loading, PageHeader, StatusBadge } from "@/components/ui";
 import { getUser, useApi, useQueryParam } from "@/lib/api";
-import { title } from "@/lib/utils";
+import { clientCategory } from "@/lib/utils";
 
 export default function ClientViewPage() {
   const id = useQueryParam("id");
@@ -20,7 +20,7 @@ export default function ClientViewPage() {
         back={{ href: "/clients/", label: "All clients" }}
         eyebrow="Client"
         title={c.name}
-        subtitle={`${title(c.category)} · ${c.family} family · PAN ${c.pan_masked || "not on file"}`}
+        subtitle={`${clientCategory(c.category)} · ${c.family} family · PAN ${c.pan_masked || "not on file"}`}
         action={
           <div className="flex items-center gap-3">
             <StatusBadge status={c.status} />

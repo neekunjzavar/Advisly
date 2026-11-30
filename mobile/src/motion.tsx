@@ -1,92 +1,63 @@
-// Motion for the phone app. The website uses anime.js, which animates web pages; a phone screen has no web page
-// to animate, so the same ideas are built here on React Native's own animation engine: a wireframe globe turning
-// in 3D perspective, cards that lift into place, numbers that count up. Entrances move and never fade.
+// Motion for the phone app, on React Native's own animation engine: ledger rules that ink in from the left,
+// sheets that settle into place, numbers that count up. Entrances move and never fade.
 import { useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, Animated, Easing, Platform, View, type ViewStyle } from "react-native";
+import { AccessibilityInfo, Animated, Easing, Platform, View } from "react-native";
 import { useTheme } from "./theme";
 
 const native = Platform.OS !== "web";
-const RAD = Math.PI / 180;
 
 // Read once at start and kept current, so every animation can check it without waiting.
 let reduceMotion = false;
 void AccessibilityInfo.isReduceMotionEnabled().then((on) => { reduceMotion = on; }).catch(() => undefined);
 AccessibilityInfo.addEventListener("reduceMotionChanged", (on) => { reduceMotion = on; });
 
-function useLoop(duration: number) {
-  const v = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (reduceMotion) return;
-    const run = Animated.loop(Animated.timing(v, { toValue: 1, duration, easing: Easing.linear, useNativeDriver: native }));
-    run.start();
-    return () => run.stop();
-  }, [v, duration]);
-  return v;
-}
-
-/** Goes from 0 to 1 and back for ever, easing at each end. */
-function useSway(duration: number) {
-  const v = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (reduceMotion) return;
-    const leg = (toValue: number) => Animated.timing(v, { toValue, duration, easing: Easing.inOut(Easing.sin), useNativeDriver: native });
-    const run = Animated.loop(Animated.sequence([leg(1), leg(0)]));
-    run.start();
-    return () => run.stop();
-  }, [v, duration]);
-  return v;
-}
-
-const turn = (v: Animated.Value, from = 0, direction = 1) =>
-  v.interpolate({ inputRange: [0, 1], outputRange: [`${from}deg`, `${from + 360 * direction}deg`] });
-
 const between = (v: Animated.Value, from: number | string, to: number | string) =>
   v.interpolate({ inputRange: [0, 1], outputRange: [from, to] as unknown as number[] });
 
 /**
- * A wireframe globe with two satellites, in real 3D: meridians turn about the axis, parallels lie flat across
- * it, and each satellite rides an orbit tilted towards the viewer. The whole piece sways slowly.
+ * The ledger mark: a bound page whose rules ink in from the left, one after another, and then rest. Used as the
+ * opening artwork and, smaller, while a screen loads (where the rules keep re-inking).
  */
-export function Armillary({ size = 200 }: { size?: number }) {
+export function Ledger({ size = 200, looping = false }: { size?: number; looping?: boolean }) {
   const { c } = useTheme();
-  const spin = useLoop(16000);
-  const orbitA = useLoop(6400);
-  const orbitB = useLoop(9800);
-  const sway = useSway(4600);
-  const R = size * 0.29;
-  const globe = R * 2;
-  const tilt = 16;
-  const centred = (d: number): ViewStyle => ({ position: "absolute", width: d, height: d, borderRadius: d / 2, left: (size - d) / 2, top: (size - d) / 2 });
-
-  const orbit = (d: number, tiltX: string, tiltY: string, value: Animated.Value, colour: string, direction: number) => (
-    <Animated.View style={[centred(d), { borderWidth: 1, borderColor: colour + "88", transform: [{ perspective: 900 }, { rotateY: tiltY }, { rotateX: tiltX }, { rotateZ: turn(value, 0, direction) }] }]}>
-      <View style={{ position: "absolute", left: d / 2 - 9, top: -9, width: 16, height: 16, borderRadius: 8, backgroundColor: colour + "44", alignItems: "center", justifyContent: "center" }}>
-        <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colour }} />
-      </View>
-    </Animated.View>
-  );
-
+  const v = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
+  useEffect(() => {
+    if (reduceMotion) return;
+    const ink = Animated.timing(v, { toValue: 1, duration: 1400, easing: Easing.out(Easing.exp), useNativeDriver: native });
+    if (!looping) {
+      ink.start();
+      return;
+    }
+    const run = Animated.loop(Animated.sequence([ink, Animated.delay(500), Animated.timing(v, { toValue: 0, duration: 0, useNativeDriver: native })]));
+    run.start();
+    return () => run.stop();
+  }, [v, looping]);
+  const w = size;
+  const h = size * 0.74;
+  const spine = w * 0.11;
+  const rows = 5;
   return (
-    <Animated.View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none"
-      style={{ width: size, height: size, transform: [{ perspective: 900 }, { rotateX: between(sway, "-9deg", "9deg") }, { rotateY: between(sway, "12deg", "-12deg") }] }}>
-      {/* Glow, then the lit body of the sphere. */}
-      <View style={[centred(globe), { boxShadow: `0 0 ${size * 0.2}px ${size * 0.05}px ${c.brand}55, 0 0 ${size * 0.42}px ${size * 0.12}px ${c.accent}33` }]} />
-      <View style={[centred(globe), { backgroundColor: c.brandSoft, overflow: "hidden" }]}>
-        <View style={{ position: "absolute", width: globe * 0.95, height: globe * 0.95, borderRadius: globe, left: -globe * 0.2, top: -globe * 0.24, backgroundColor: c.brand, opacity: 0.24 }} />
-        <View style={{ position: "absolute", width: globe * 0.45, height: globe * 0.45, borderRadius: globe, left: globe * 0.08, top: globe * 0.04, backgroundColor: "#ffffff", opacity: 0.1 }} />
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none"
+      style={{ width: w, height: h, borderRadius: 4, backgroundColor: c.cloth, flexDirection: "row", overflow: "hidden", boxShadow: `0 ${size * 0.06}px ${size * 0.12}px ${c.shadow}` }}>
+      <View style={{ width: spine, backgroundColor: c.clothDeep, alignItems: "center" }}>
+        <View style={{ position: "absolute", top: 6, bottom: 6, width: 0, borderLeftWidth: 1.5, borderStyle: "dashed", borderColor: c.thread }} />
       </View>
-      {[0, 45, 90, 135].map((a) => (
-        <Animated.View key={a} style={[centred(globe), { borderWidth: 1, borderColor: c.brand + "aa", transform: [{ perspective: 900 }, { rotateX: `${-tilt}deg` }, { rotateY: turn(spin, a) }] }]} />
-      ))}
-      {[-48, -24, 0, 24, 48].map((lat) => (
-        <View key={lat} style={[centred(globe * Math.cos(lat * RAD)), {
-          borderWidth: 1, borderColor: c.brand + "77",
-          transform: [{ translateY: -R * Math.sin(lat * RAD) * Math.cos(tilt * RAD) }, { perspective: 900 }, { rotateX: `${90 - tilt}deg` }],
-        }]} />
-      ))}
-      {orbit(size * 0.84, "66deg", "20deg", orbitA, c.accent, 1)}
-      {orbit(size * 0.98, "74deg", "-36deg", orbitB, c.brand, -1)}
-    </Animated.View>
+      <View style={{ flex: 1, margin: size * 0.045, marginLeft: size * 0.03, backgroundColor: c.surface, borderRadius: 2, paddingHorizontal: w * 0.07, justifyContent: "space-evenly" }}>
+        {Array.from({ length: rows }, (_, i) => {
+          const start = i / (rows + 1);
+          const scale = v.interpolate({ inputRange: [start, Math.min(1, start + 0.45)], outputRange: [0, 1], extrapolate: "clamp" });
+          const last = i === rows - 1;
+          return (
+            <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: w * 0.05 }}>
+              <Animated.View style={{ flex: 1, height: last ? 3 : 2, backgroundColor: last ? c.rule : c.ink, opacity: last ? 0.9 : 0.75 - i * 0.08,
+                transformOrigin: "left", transform: [{ scaleX: scale }] }} />
+              <Animated.View style={{ width: w * (0.12 + (i % 2) * 0.05), height: last ? 3 : 2, backgroundColor: last ? c.rule : c.ink3,
+                transformOrigin: "left", transform: [{ scaleX: scale }] }} />
+            </View>
+          );
+        })}
+      </View>
+    </View>
   );
 }
 
@@ -100,8 +71,8 @@ function nextDelay() {
   return Math.min(burst++ * 65, 520);
 }
 
-/** A transform that lifts an element into place when it first appears. With `flip` it also tips up from flat. */
-export function useRise(flip = false) {
+/** A transform that settles an element into place when it first appears. `flip` is kept for older callers. */
+export function useRise(_flip = false) {
   const v = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
   useEffect(() => {
     if (reduceMotion) return;
@@ -109,10 +80,8 @@ export function useRise(flip = false) {
   }, [v]);
   return {
     transform: [
-      { perspective: 800 },
       { translateY: between(v, 24, 0) },
       { scale: between(v, 0.95, 1) },
-      ...(flip ? [{ rotateX: between(v, "32deg", "0deg") }] : []),
     ],
   };
 }
@@ -180,20 +149,16 @@ export function useCountUp(text: string) {
   return shown;
 }
 
-/** Three soft lights that drift behind a screen, so it is never one flat colour. */
-export function Lights() {
+/** The ruled page behind every screen: faint horizontal rules and the ledger's double red margin rule. */
+export function Ruling() {
   const { c } = useTheme();
-  const drift = useSway(11000);
-  // A point with a wide blurred shadow: a true soft glow, with no hard edge to see.
-  const light = (colour: string, d: number, at: ViewStyle, dx: number, dy: number, strength: string) => (
-    <Animated.View pointerEvents="none" style={[{ position: "absolute", width: 2, height: 2, borderRadius: 1 }, at,
-      { boxShadow: `0 0 ${d * 0.5}px ${d * 0.28}px ${colour}${strength}`, transform: [{ translateX: between(drift, 0, dx) }, { translateY: between(drift, 0, dy) }] }]} />
-  );
   return (
-    <>
-      {light(c.brand, 340, { top: 10, right: 10 }, -36, 44, "30")}
-      {light(c.accent, 380, { bottom: 0, left: 0 }, 44, -36, "2b")}
-      {light(c.glow, 220, { top: "46%", right: -30 }, -24, -50, "1c")}
-    </>
+    <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+      style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, overflow: "hidden" }}>
+      {Array.from({ length: 64 }, (_, i) => (
+        <View key={i} style={{ position: "absolute", left: 0, right: 0, top: 31 + i * 32, height: 1, backgroundColor: c.ruling }} />
+      ))}
+      <View style={{ position: "absolute", top: 0, bottom: 0, left: 3, width: 4, borderLeftWidth: 1, borderRightWidth: 1, borderColor: c.ruleSoft }} />
+    </View>
   );
 }

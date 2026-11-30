@@ -44,6 +44,19 @@ class TestSizing:
         leg = trading.leg(fund, "buy", "test", amount=12_000)
         assert (leg["unit"], leg["amount"], leg["quantity"]) == ("rupees", 12_000.0, 90.08)
 
+    def test_redeeming_the_whole_fund_holding_by_amount_sells_exactly_what_is_held(self, db):
+        # 6,49,999.99 / 201.5371 is 3225.2126...: rounding to three decimals gave 3225.213, more than is held.
+        fund = by_code(db, "MIR-LC-D")
+        fund.last_price = 201.5371
+        leg = trading.leg(fund, "sell", "test", amount=649_999.99, held=3225.2126)
+        assert leg["quantity"] == 3225.2126
+
+    def test_a_fund_redemption_never_rounds_units_up(self, db):
+        fund = by_code(db, "MIR-LC-D")
+        fund.last_price = 201.5371
+        leg = trading.leg(fund, "sell", "test", amount=100_000)
+        assert leg["quantity"] == 496.186 and leg["quantity"] * fund.last_price <= 100_000
+
     def test_plain_words_for_the_client_note(self, db):
         infy = by_code(db, "INFY")
         infy.last_price = 1084.5

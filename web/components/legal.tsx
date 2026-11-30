@@ -45,7 +45,8 @@ export function LegalPage({ title, version, children, other }: {
         </div>
       </header>
       <main className="mx-auto max-w-3xl px-4 py-10">
-        <h1 className="text-[32px] font-semibold leading-tight tracking-tight">{title}</h1>
+        <h1 className="page-title text-[38px] leading-[1.08]">{title}</h1>
+        <div className="double-rule mt-4" aria-hidden />
         {error && <div className="mt-6"><ErrorNote message={`Could not load this document: ${error}`} /></div>}
         {!facts && !error && <p className="mt-6 text-sm text-ink-3">Loading…</p>}
         {facts && (

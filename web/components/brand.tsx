@@ -1,28 +1,19 @@
 "use client";
-import { useId } from "react";
-import { useNeedle } from "@/components/motion";
 import { cn } from "@/lib/utils";
 
-/** The Advisly mark: a compass in a rounded tile. The needle swings and settles on north. */
+/**
+ * The Advisly mark: a bookcloth label plate, stitched along one edge, carrying the initial in the display face.
+ * `inverted` is for the cloth binding and cover, where the plate is paper instead.
+ */
 export function LogoMark({ className, inverted }: { className?: string; inverted?: boolean }) {
-  const id = useId();
-  const { ref, swing } = useNeedle();
-  const ink = inverted ? "#0b3944" : "var(--brand-ink)";
+  const plate = inverted ? "#fef6e2" : "var(--cloth)";
+  const ink = inverted ? "#921b14" : "#fef6e2";
+  const thread = inverted ? "#c52c2a" : "var(--thread)";
   return (
-    <svg viewBox="0 0 32 32" className={cn("logo-mark size-8 shrink-0", className)} aria-hidden onPointerEnter={() => swing(-90)}>
-      <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor={inverted ? "#ffffff" : "var(--brand)"} />
-          <stop offset="1" stopColor={inverted ? "#c9f3f8" : "var(--accent)"} />
-        </linearGradient>
-      </defs>
-      <rect width="32" height="32" rx="9" fill={`url(#${id})`} />
-      <circle cx="16" cy="16" r="9.5" fill="none" stroke={ink} strokeOpacity="0.35" strokeWidth="1.5" />
-      <g ref={ref} style={{ transformOrigin: "16px 16px" }}>
-        <path d="M16 6.5 19.2 16H12.8Z" fill={ink} />
-        <path d="M16 25.5 12.8 16h6.4Z" fill={ink} fillOpacity="0.45" />
-      </g>
-      <circle cx="16" cy="16" r="1.6" fill={inverted ? "#ffffff" : "var(--brand-ink)"} />
+    <svg viewBox="0 0 32 32" className={cn("size-8 shrink-0", className)} aria-hidden>
+      <rect x="1" y="1" width="30" height="30" rx="3" fill={plate} />
+      <path d="M5.5 4.5v23" stroke={thread} strokeWidth="1.4" strokeDasharray="2.2 1.8" strokeLinecap="round" />
+      <text x="18.5" y="23.5" textAnchor="middle" fontFamily="Rozha One, Georgia, serif" fontSize="21" fill={ink}>A</text>
     </svg>
   );
 }
@@ -32,8 +23,8 @@ export function Logo({ sub, inverted, className }: { sub?: string; inverted?: bo
     <span className={cn("flex items-center gap-2.5", className)}>
       <LogoMark inverted={inverted} />
       <span className="min-w-0 leading-tight">
-        <span className="block text-[15px] font-semibold tracking-tight">Advisly</span>
-        {sub && <span className={cn("block truncate text-xs", inverted ? "text-white/70" : "text-ink-3")}>{sub}</span>}
+        <span className="block font-display text-[19px] leading-none tracking-[0.005em]">Advisly</span>
+        {sub && <span className={cn("mt-1 block truncate text-xs", inverted ? "text-[#fbeee0]/80" : "text-ink-3")}>{sub}</span>}
       </span>
     </span>
   );

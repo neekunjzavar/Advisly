@@ -4,7 +4,7 @@ import { Pressable, Text, View } from "react-native";
 import { api } from "../api";
 import { useLoad, useSession } from "../session";
 import { useTheme } from "../theme";
-import { Badge, Body, Button, Card, ErrorNote, Field, H1, inr, Loading, Notice, Rows, Screen, Stat } from "../ui";
+import { Badge, Body, Button, Card, ErrorNote, Field, H1, inr, Loading, Notice, Rows, Screen, Stat, StatSheet } from "../ui";
 import { parseRupees, rupeesReadback } from "../validation";
 
 interface Goal { name: string; target_amount: number; target_year: number; years_left?: number; monthly_needed_without_growth?: number }
@@ -96,12 +96,12 @@ export function PlanScreen() {
 
       {data.set && (
         <>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: 14 }}>
+          <StatSheet style={{ marginBottom: 14 }}>
             <Stat icon="trending-up-outline" label="Left over each month" value={inr(data.surplus)} attention={data.surplus < 0}
               hint={data.surplus < 0 ? "You spend more than you earn" : `${data.savings_rate_pct}% of your income`} />
             <Stat icon="umbrella-outline" label="Emergency fund" value={`${data.emergency_months} months`} attention={data.emergency_months < 3}
               hint={data.emergency_months < 3 ? "Under 3 months of spending" : "of your monthly spending"} />
-          </View>
+          </StatSheet>
           {data.emi_share_pct > 40 && (
             <Notice tone="warning" icon="alert-circle-outline">Loan repayments take {data.emi_share_pct}% of your income. Your adviser will take this into account.</Notice>
           )}

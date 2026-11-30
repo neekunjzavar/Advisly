@@ -2,19 +2,21 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as WebBrowser from "expo-web-browser";
 import { useEffect, useState } from "react";
-import { Text, View } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { API_URL, api, ApiError, type Session } from "../api";
 import type { AuthProps } from "../nav";
 import { useDemoMode } from "../demo";
 import { useSession } from "../session";
-import { Armillary } from "../motion";
-import { useTheme } from "../theme";
+import { Ledger, Ruling } from "../motion";
+import { DISPLAY, useTheme } from "../theme";
 import { Body, Button, Card, Checkbox, ErrorNote, Field, H1, LinkText, Logo, Notice, Screen, Segmented } from "../ui";
 import { emailProblem, mobileProblem, PASSWORD_RULES, passwordProblem } from "../validation";
 
 const openLegal = (page: "terms" | "privacy") => WebBrowser.openBrowserAsync(`${API_URL}/${page}/`);
 
-export function Welcome({ navigation }: AuthProps<"Welcome">) {
+// The promise beside every sign-in screen on a wide screen, and at the top of Welcome on a phone.
+function Promise() {
   const { c } = useTheme();
   const points: [React.ComponentProps<typeof Ionicons>["name"], string][] = [
     ["calendar-outline", "Your portfolio is looked after every day, not once a year."],
@@ -22,44 +24,90 @@ export function Welcome({ navigation }: AuthProps<"Welcome">) {
     ["finger-print-outline", "Nothing changes until you say yes."],
   ];
   return (
-    <Screen edges={["top", "bottom"]}>
-      <View style={{ paddingTop: 8, gap: 18 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-          <Logo size={40} />
-          <Text style={{ color: c.ink, fontSize: 20, fontWeight: "700", letterSpacing: -0.3 }}>Advisly</Text>
-        </View>
-        {/* The globe: meridians turning in 3D, with two satellites in tilted orbits. */}
-        <View style={{ alignItems: "center", marginVertical: -6 }}>
-          <Armillary size={236} />
-        </View>
-        <View>
-          <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 32, fontWeight: "700", letterSpacing: -0.6, lineHeight: 38 }}>
-            Thoughtful advice for your money, always on your terms.
-          </Text>
-          <Text style={{ color: c.ink2, fontSize: 16, marginTop: 10, lineHeight: 23 }}>
-            Open an advisory account in about five minutes, right here on your phone.
-          </Text>
-        </View>
-        <View style={{ gap: 14 }}>
-          {points.map(([icon, text]) => (
-            <View key={text} style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
-              <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: c.brandSoft, borderWidth: 1, borderColor: c.brandLine, alignItems: "center", justifyContent: "center" }}>
-                <Ionicons name={icon} size={18} color={c.brand} />
-              </View>
-              <Text style={{ color: c.ink2, flex: 1, fontSize: 15, lineHeight: 21 }}>{text}</Text>
-            </View>
-          ))}
-        </View>
-        <View style={{ marginTop: 8 }}>
-          <Button label="Open an account" icon="person-add-outline" onPress={() => navigation.navigate("SignUp")} />
-          <Button label="Client sign in" variant="secondary" onPress={() => navigation.navigate("SignIn", { portal: "client" })} />
-          <View style={{ marginTop: 16, alignItems: "center" }}>
-            <LinkText label="Adviser? Sign in here" onPress={() => navigation.navigate("SignIn", { portal: "advisor" })} />
-          </View>
-        </View>
-        <Body muted small>Northstar Sandbox Advisors · SEBI registration shown is fictional. All data is synthetic.</Body>
+    <View style={{ gap: 18 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <Logo size={40} />
+        <Text style={{ color: c.ink, fontSize: 24, fontFamily: DISPLAY }}>Advisly</Text>
       </View>
-    </Screen>
+      {/* The ledger: a bound page whose rules ink in, the book Advisly keeps for you. */}
+      <View style={{ alignItems: "center", marginVertical: 4 }}>
+        <Ledger size={236} />
+      </View>
+      <View>
+        <Text accessibilityRole="header" style={{ color: c.ink, fontSize: 34, lineHeight: 40, fontFamily: DISPLAY }}>
+          Thoughtful advice for your money, always on your terms.
+        </Text>
+        <View style={{ marginTop: 10, height: 6, borderTopWidth: 2, borderBottomWidth: 1, borderColor: c.rule }} />
+        <Text style={{ color: c.ink2, fontSize: 16, marginTop: 10, lineHeight: 23 }}>
+          Open an advisory account in about five minutes, right here on your phone.
+        </Text>
+      </View>
+      <View style={{ gap: 14 }}>
+        {points.map(([icon, text]) => (
+          <View key={text} style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
+            <Ionicons name={icon} size={20} color={c.mark} />
+            <Text style={{ color: c.ink2, flex: 1, fontSize: 15, lineHeight: 21 }}>{text}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+const Footnote = () => <Body muted small>Northstar Sandbox Advisors · SEBI registration shown is fictional. All data is synthetic.</Body>;
+
+/** Wider than this, the sign-in screens split in two like the website: the promise on the left, the form on the right. */
+const SPLIT_AT = 900;
+
+/**
+ * The frame for every sign-in screen. On a phone it is the ordinary page. On a wide screen (a tablet, or the app in a desktop
+ * browser) the page splits in half so nothing stretches across the window.
+ */
+function AuthScreen({ children, edges = ["bottom"], promiseOnPhone = false }: {
+  children: React.ReactNode; edges?: ("top" | "bottom")[]; promiseOnPhone?: boolean;
+}) {
+  const { c } = useTheme();
+  const { width } = useWindowDimensions();
+  if (width < SPLIT_AT) {
+    return (
+      <Screen edges={edges}>
+        {promiseOnPhone ? <View style={{ paddingTop: 8, gap: 18 }}><Promise />{children}<Footnote /></View> : children}
+      </Screen>
+    );
+  }
+  // The halves fill the whole page, so the line between them runs from top to bottom; a long form makes the page taller.
+  return (
+    <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: c.bg, overflow: "hidden" }}>
+      <Ruling />
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
+          <View style={{ flex: 1, flexDirection: "row", minHeight: 560 }}>
+            <View style={{ flex: 1, justifyContent: "space-between", paddingVertical: 40, paddingLeft: 40, paddingRight: 48, borderRightWidth: 1, borderRightColor: c.line }}>
+              <View style={{ flex: 1, justifyContent: "center", maxWidth: 520 }}><Promise /></View>
+              <Footnote />
+            </View>
+            <View style={{ flex: 1.1, justifyContent: "center", alignItems: "center", paddingVertical: 40, paddingHorizontal: 48 }}>
+              <View style={{ width: "100%", maxWidth: 460, backgroundColor: c.surface, borderWidth: 1, borderColor: c.line, borderRadius: 8, padding: 28,
+                boxShadow: `0 1px 0 ${c.shadow}, 0 18px 40px -18px ${c.shadow}` }}>{children}</View>
+            </View>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+export function Welcome({ navigation }: AuthProps<"Welcome">) {
+  return (
+    <AuthScreen edges={["top", "bottom"]} promiseOnPhone>
+      <View style={{ marginTop: 8 }}>
+        <Button label="Open an account" icon="person-add-outline" onPress={() => navigation.navigate("SignUp")} />
+        <Button label="Client sign in" variant="secondary" onPress={() => navigation.navigate("SignIn", { portal: "client" })} />
+        <View style={{ marginTop: 16, alignItems: "center" }}>
+          <LinkText label="Adviser? Sign in here" onPress={() => navigation.navigate("SignIn", { portal: "advisor" })} />
+        </View>
+      </View>
+    </AuthScreen>
   );
 }
 
@@ -101,7 +149,7 @@ export function AcceptInvite({ route, navigation }: AuthProps<"Invite">) {
 
   if (!invite) {
     return (
-      <Screen edges={["bottom"]}>
+      <AuthScreen>
         <H1 sub="Open the link in the email from your firm's administrator, or paste the link here.">Accept an invitation</H1>
         <Field label="Invitation link" value={pasted} onChangeText={setPasted} autoCapitalize="none" autoCorrect={false} />
         {!!lookup && <ErrorNote message={lookup} />}
@@ -109,11 +157,11 @@ export function AcceptInvite({ route, navigation }: AuthProps<"Invite">) {
         <View style={{ alignItems: "center", marginTop: 18 }}>
           <LinkText label="Already joined? Advisor sign in" onPress={() => navigation.navigate("SignIn", { portal: "advisor" })} />
         </View>
-      </Screen>
+      </AuthScreen>
     );
   }
   return (
-    <Screen edges={["bottom"]}>
+    <AuthScreen>
       <H1 sub={`${invite.name}, you are invited as ${invite.role === "adviser" ? "an adviser" : "a compliance officer"}. Choose a password to finish.`}>{`Join ${invite.firm}`}</H1>
       <Field label="Work email" value={invite.email} editable={false} />
       <Field label="Password" value={password} onChangeText={setPassword} secure autoComplete="new-password" textContentType="newPassword"
@@ -121,7 +169,7 @@ export function AcceptInvite({ route, navigation }: AuthProps<"Invite">) {
       <Field label="Confirm password" value={confirm} onChangeText={setConfirm} secure autoComplete="new-password" error={submitted ? mismatch || undefined : undefined} />
       {!!error && <ErrorNote message={error} />}
       <Button label="Join and sign in" busy={busy} onPress={submit} />
-    </Screen>
+    </AuthScreen>
   );
 }
 
@@ -147,7 +195,7 @@ export function SignIn({ navigation, route }: AuthProps<"SignIn">) {
   };
 
   return (
-    <Screen edges={["bottom"]}>
+    <AuthScreen>
       <Segmented value={portal} onChange={(v) => { setPortal(v); setError(""); }}
         options={[{ value: "client", label: "Client sign in" }, { value: "advisor", label: "Advisor sign in" }]} />
       <View style={{ height: 14 }} />
@@ -170,7 +218,7 @@ export function SignIn({ navigation, route }: AuthProps<"SignIn">) {
           <LinkText label="Have an invitation from your firm?" onPress={() => navigation.navigate("Invite", {})} />
         </View>
       )}
-    </Screen>
+    </AuthScreen>
   );
 }
 
@@ -239,7 +287,7 @@ export function SignUp({ navigation }: AuthProps<"SignUp">) {
   };
 
   return (
-    <Screen edges={["bottom"]}>
+    <AuthScreen>
       <H1 sub="About five minutes. Next you verify your identity, answer a few questions about risk, and sign your agreement.">Open an advisory account</H1>
       {offered && !demo && (
         <Card icon="flask-outline" title="Showing this to an audience?" sub="Without demo mode an identity check can fail or wait for a compliance officer.">
@@ -301,7 +349,7 @@ export function SignUp({ navigation }: AuthProps<"SignUp">) {
         <Body>Already have an account?</Body>
         <LinkText label="Sign in" onPress={() => navigation.replace("SignIn")} />
       </View>
-    </Screen>
+    </AuthScreen>
   );
 }
 
@@ -328,7 +376,7 @@ export function Forgot({ navigation }: AuthProps<"Forgot">) {
 
   const token = done?.sandbox_message?.body.match(/token=([A-Za-z0-9_-]+)/)?.[1];
   return (
-    <Screen edges={["bottom"]}>
+    <AuthScreen>
       <H1 sub="We will email you a link to choose a new password. It works once, for 30 minutes.">Reset your password</H1>
       {done ? (
         <>
@@ -354,7 +402,7 @@ export function Forgot({ navigation }: AuthProps<"Forgot">) {
           <Button label="Send reset link" busy={busy} onPress={submit} />
         </>
       )}
-    </Screen>
+    </AuthScreen>
   );
 }
 
@@ -395,26 +443,26 @@ export function Reset({ navigation, route }: AuthProps<"Reset">) {
 
   if (done) {
     return (
-      <Screen edges={["bottom"]}>
+      <AuthScreen>
         <H1 sub="Every device that was signed in to your account has been signed out.">Password changed</H1>
         <Notice tone="good">{done.message} We have also emailed you to confirm the change.</Notice>
         <Button label="Go to sign in" onPress={() => navigation.reset({ index: 0, routes: [{ name: "Welcome" }, { name: "SignIn", params: { portal: done.portal } }] })} />
-      </Screen>
+      </AuthScreen>
     );
   }
 
   if (expired) {
     return (
-      <Screen edges={["bottom"]}>
+      <AuthScreen>
         <H1 sub="Reset links work once, for 30 minutes, and only the newest one works.">This link can't be used</H1>
         <ErrorNote message="This reset link has expired or was already used." />
         <Button label="Send me a new link" onPress={() => navigation.navigate("Forgot")} />
-      </Screen>
+      </AuthScreen>
     );
   }
 
   return (
-    <Screen edges={["bottom"]}>
+    <AuthScreen>
       <H1 sub="After saving, every device signed in to your account is signed out.">Choose a new password</H1>
       {!route.params?.token && (
         <Field label="Reset code" value={token} onChangeText={setToken} autoCapitalize="none" autoCorrect={false}
@@ -426,6 +474,6 @@ export function Reset({ navigation, route }: AuthProps<"Reset">) {
         error={submitted ? mismatch || undefined : undefined} />
       {!!error && <ErrorNote message={error} />}
       <Button label="Save new password" busy={busy} onPress={submit} />
-    </Screen>
+    </AuthScreen>
   );
 }

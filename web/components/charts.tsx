@@ -22,7 +22,7 @@ export function AllocationBar({ byClass, total }: { byClass: Record<string, numb
   return (
     <div>
       <div className="relative">
-        <div className="grow-x flex h-5 gap-0.5 overflow-hidden rounded" role="img" aria-label={shares.map((s) => `${s.key} ${pct(s.share)}`).join(", ")}>
+        <div className="flex h-5 gap-0.5 overflow-hidden rounded" role="img" aria-label={shares.map((s) => `${s.key} ${pct(s.share)}`).join(", ")}>
           {shares.map(({ key, share }) => share > 0 && (
             <div key={key} onMouseEnter={() => setHover(key)} onMouseLeave={() => setHover(null)} style={{ width: `${share}%`, background: classColor[key] }} />
           ))}
@@ -83,7 +83,7 @@ export function Meter({ used, label }: { used: number; label: string }) {
   return (
     <div className="flex items-center gap-2">
       <div role="meter" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100} aria-label={label} className="h-2 w-28 overflow-hidden rounded bg-surface-2">
-        <div className="grow-x h-full rounded" style={{ width: `${value}%`, background: color }} />
+        <div className="h-full rounded" style={{ width: `${value}%`, background: color }} />
       </div>
       <span className="tabular text-xs text-ink-2">{pct(used, 0)}</span>
     </div>

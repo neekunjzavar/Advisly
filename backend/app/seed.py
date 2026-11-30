@@ -258,9 +258,12 @@ def seed(db: Session) -> bool:
                       analysis={"note": "Seeded to demonstrate the segregation gate"})
     db.add(switch)
     db.flush()
+    from .advisory import estimate_impact
+    impact = estimate_impact(db, kapoor, legs)
+    switch.analysis = {**switch.analysis, "impact": impact}
     db.add(RecommendationVersion(firm_id=firm.id, proposal_id=switch.id, version=1, legs=legs, summary=switch.summary,
                                  rationale=switch.rationale, risks=switch.risks, assumptions=switch.assumptions, client_note="",
-                                 impact={}, content_sha256="seeded", published_by=adviser.id, published_by_name=adviser.name))
+                                 impact=impact, content_sha256="seeded", published_by=adviser.id, published_by_name=adviser.name))
     db.get(Family, kapoor.family_id).distribution_relationship = "Group company sold insurance-linked products to this family"
     ledger.append(db, firm.id, "user:" + officer.id, "family.distribution_flagged", subject=kapoor.family_id,
                   payload={"note": "Group CRM reports distribution revenue from this family"})

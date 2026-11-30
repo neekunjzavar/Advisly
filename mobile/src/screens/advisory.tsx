@@ -10,10 +10,7 @@ import { useLoad, useSession } from "../session";
 import { useTheme } from "../theme";
 import { isShareLeg, orderText, SHARE_KINDS, wholeShares } from "../legs";
 import { parseRupees, rupeesReadback } from "../validation";
-import {
-  AllocationBar, Badge, Body, Button, Card, DriftBands, Empty, ErrorNote, Field, H1, inr, inrShort, Loading, Notice, Rows, Screen, Segmented,
-  Stat, titleCase, type DriftRow,
-} from "../ui";
+import { AllocationBar, Badge, Body, Button, Card, DriftBands, Empty, ErrorNote, Field, H1, inr, inrShort, Loading, Notice, Rows, Screen, Segmented, Stat, StatSheet, titleCase, type DriftRow } from "../ui";
 
 // --- Shapes ------------------------------------------------------------------------------------------
 
@@ -108,13 +105,13 @@ export function AdvisorHome() {
     <Screen onRefresh={reload} refreshing={refreshing}>
       <H1 sub={data.adviser.firm}>Hello, {data.adviser.name.split(" ")[0]}</H1>
       <Button label="Run portfolio check" icon="scan-outline" onPress={() => navigation.navigate("PortfolioCheck")} style={{ marginBottom: 14 }} />
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: 14 }}>
+      <StatSheet style={{ marginBottom: 14 }}>
         <Stat icon="people-outline" label="My clients" value={String(data.counts.clients)} onPress={() => openTab("MyClients")} />
         <Stat icon="mail-unread-outline" label="Client requests" value={String(data.counts.pending_requests)} onPress={() => openTab("Requests")} />
         <Stat icon="alert-circle-outline" label="Need attention" value={String(data.counts.needs_attention)} attention={data.counts.needs_attention > 0}
           onPress={data.counts.needs_attention ? () => openTab("MyClients") : undefined} />
         <Stat icon="document-text-outline" label="Awaiting client" value={String(data.counts.awaiting_response)} onPress={() => openTab("Recommendations")} />
-      </View>
+      </StatSheet>
       {data.pending_requests.length > 0 && (
         <Card title="Clients asking for you" icon="mail-unread-outline" sub="They chose you and are waiting for your answer." tone="brand" style={{ marginBottom: 14 }}>
           {data.pending_requests.map((a) => <IncomingRequest key={a.id} a={a} onDone={reload} />)}
@@ -420,7 +417,8 @@ function Body2({ heading, text }: { heading: string; text: string }) {
 }
 
 function ImpactView({ impact }: { impact?: Impact | null }) {
-  if (!impact) return null;
+  // An empty estimate is a version published without one, not a portfolio of zeros.
+  if (!impact?.before) return null;
   const pct = (n: number | undefined) => `${(n ?? 0).toFixed(1)}%`;
   const problems = [...(impact.suitability_problems ?? []), ...(impact.holdings_problems ?? [])];
   return (
@@ -750,7 +748,9 @@ export function MyAdviserScreen() {
       {!!fail && <ErrorNote message={fail} />}
       {data.active && (
         <Card title={data.active.adviser.name} icon="person-circle-outline" sub={`${data.active.adviser.firm} · since ${when(data.active.responded_at)}`} style={{ marginBottom: 14 }}>
+          {!!data.active.will_see?.length && <Body style={{ fontWeight: "600", marginBottom: 4 }}>What your adviser can see</Body>}
           {data.active.will_see?.map((w) => <Body key={w} muted small>{`• ${w}`}</Body>)}
+          <Body muted small style={{ marginTop: 10, marginBottom: 4 }}>You can end the relationship at any time. Their access stops at once; advice they sent you stays in your Advice inbox.</Body>
           <Field label="To end this relationship, say why" value={reason} onChangeText={setReason} />
           <Button label="End relationship" variant="secondary" disabled={reason.trim().length < 3} busy={busy === "end"}
             onPress={() => act("end", () => api(`/assignments/${data.active!.id}/end`, { body: { reason } }), "Your adviser can no longer see your records. Their advice stays in Advice.")} />
@@ -885,7 +885,7 @@ export function AdviceScreen({ route }: NativeStackScreenProps<ClientStack, "Adv
 /** One trade in the editor, boxed so each trade reads as its own unit. */
 function Boxed({ children }: { children: React.ReactNode }) {
   const { c } = useTheme();
-  return <View style={{ borderWidth: 1, borderColor: c.line, borderRadius: 12, padding: 12, marginBottom: 12, backgroundColor: c.surface2 }}>{children}</View>;
+  return <View style={{ borderWidth: 1, borderColor: c.line, borderRadius: 6, padding: 12, marginBottom: 12, backgroundColor: c.surface2 }}>{children}</View>;
 }
 
 function SaveNote({ state }: { state: "idle" | "saving" | "saved" | "failed" }) {

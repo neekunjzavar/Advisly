@@ -287,7 +287,7 @@ def client_alerts(db: Session, client: Client) -> list[dict]:
 # --- Recommendations ------------------------------------------------------------------------------
 
 def make_leg(db: Session, instrument_id: str, side: str, amount: float | None, reason: str,
-             quantity: float | None = None) -> dict:
+             quantity: float | None = None, held: dict[str, float] | None = None) -> dict:
     """An adviser's basket line. Shares and ETFs are ordered in whole shares; funds by rupee amount (or units to redeem)."""
     from . import trading
 
@@ -301,7 +301,7 @@ def make_leg(db: Session, instrument_id: str, side: str, amount: float | None, r
             raise HTTPException(422, f"{ins.name} trades in whole shares. Enter a whole number of shares.")
         if quantity is None and not amount:
             raise HTTPException(422, f"Enter how many shares of {ins.name} to {side}.")
-        leg = trading.leg(ins, side, reason, quantity=quantity, amount=amount)
+        leg = trading.leg(ins, side, reason, quantity=quantity, amount=amount, held=_held(held, ins.id, side))
         if leg is None:
             raise HTTPException(422, f"That is less than one share of {ins.name} at today's price.")
         return leg
@@ -311,10 +311,28 @@ def make_leg(db: Session, instrument_id: str, side: str, amount: float | None, r
         raise HTTPException(422, f"Enter the amount in rupees for {ins.name}.")
     if quantity is not None and side == "buy":
         raise HTTPException(422, f"Mutual funds are bought for an amount, not a number of units. Enter rupees for {ins.name}.")
-    leg = trading.leg(ins, side, reason, quantity=quantity, amount=amount)
+    leg = trading.leg(ins, side, reason, quantity=quantity, amount=amount, held=_held(held, ins.id, side))
     if leg is None:
         raise HTTPException(422, "Each trade needs an amount above zero.")
     return leg
+
+
+def held_units(db: Session, client_id: str) -> dict[str, float]:
+    """Units the client holds of each instrument, so a sell is sized against what is really there."""
+    from .portfolio import client_lots
+
+    held: dict[str, float] = {}
+    for lot in client_lots(db, client_id):
+        held[lot.instrument_id] = held.get(lot.instrument_id, 0.0) + lot.quantity
+    return held
+
+
+def _held(held: dict[str, float] | None, instrument_id: str, side: str) -> float | None:
+    # Only sells are capped, and only for an instrument the client holds: selling something not held is left for
+    # the compliance check to name, rather than silently becoming a zero-unit order.
+    if side != "sell" or held is None or instrument_id not in held:
+        return None
+    return held[instrument_id]
 
 
 def estimate_impact(db: Session, client: Client, legs: list[dict]) -> dict:

@@ -42,3 +42,10 @@ export function title(value: string) {
 export function count(n: number, one: string, many = `${one}s`) {
   return `${n.toLocaleString("en-IN")} ${n === 1 ? one : many}`;
 }
+
+const CLIENT_CATEGORY: Record<string, string> = { individual: "Individual", huf: "HUF", non_individual: "Non-individual", accredited: "Accredited investor" };
+
+/** A client's legal category as people write it: "HUF", not "Huf". */
+export function clientCategory(value: string) {
+  return CLIENT_CATEGORY[value] ?? title(value);
+}

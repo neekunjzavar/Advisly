@@ -6,7 +6,7 @@ import { PageState, RecommendationBadge, type Assignment, type Recommendation } 
 import { AllocationBar, DriftBands, type DriftRow } from "@/components/charts";
 import { Badge, Button, Card, Empty, ErrorNote, KeyValues, PageHeader, Table, Td } from "@/components/ui";
 import { api, useApi, useQueryParam } from "@/lib/api";
-import { cn, dateTime, day, pct, rupees, title } from "@/lib/utils";
+import { clientCategory, cn, dateTime, day, pct, rupees, title } from "@/lib/utils";
 
 interface Workspace {
   client: { id: string; name: string; category: string; status: string; stage: string; family: string; tax_slab_pct: number };
@@ -67,7 +67,7 @@ export default function ClientWorkspace() {
       {data && (
         <>
           <PageHeader back={{ href: "/advisor/clients/", label: "My clients" }} title={data.client.name}
-            subtitle={`${title(data.client.category)} · ${data.client.stage} · your client since ${day(data.assignment.responded_at)}`}
+            subtitle={`${clientCategory(data.client.category)} · ${data.client.stage} · your client since ${day(data.assignment.responded_at)}`}
             action={<Button icon={FilePlus2} onClick={startRecommendation} busy={busy}>New recommendation</Button>} />
           {error && <div className="mb-4"><ErrorNote message={error} /></div>}
           <div role="tablist" className="mb-5 flex flex-wrap gap-1 border-b border-line text-sm">

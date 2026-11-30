@@ -1,4 +1,5 @@
 // Screen names and their parameters.
+import type { NavigatorScreenParams } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 
 export type AuthStack = {
@@ -11,11 +12,14 @@ export type AuthStack = {
   Invite: { token?: string } | undefined;
 };
 
+export type ClientTabs = { Home: undefined; AdviceTab: undefined; Adviser: undefined; Plan: undefined; Account: undefined };
+
 export type ClientStack = {
-  ClientTabs: undefined;
+  ClientTabs: NavigatorScreenParams<ClientTabs> | undefined;
   Advice: { id: string };
   Onboarding: undefined;
-  Holdings: undefined;
+  /** focus "holdings" opens the screen at the holdings list instead of the top. */
+  Holdings: { focus?: "holdings" } | undefined;
   AddHolding: undefined;
   ChangePassword: undefined;
   Account: undefined;

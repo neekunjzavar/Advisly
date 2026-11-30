@@ -4,6 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { DarkTheme, DefaultTheme, NavigationContainer, createNavigationContainerRef, type LinkingOptions } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { useFonts } from "expo-font";
 import * as Notifications from "expo-notifications";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
@@ -28,7 +29,7 @@ import { PlanScreen } from "./src/screens/plan";
 import { ApprovalsScreen, ClientDetailScreen, ClientsScreen, ProposalReview, StaffOverview } from "./src/screens/staff";
 import { SessionProvider, useSession } from "./src/session";
 import { CopilotScreen, FirmTaxScreen, ResearchScreen, TaxHarvestScreen } from "./src/screens/tools";
-import { ThemeProvider, useTheme } from "./src/theme";
+import { DISPLAY, ThemeProvider, useTheme } from "./src/theme";
 import { Loading } from "./src/ui";
 
 const Auth = createNativeStackNavigator<AuthStack>();
@@ -47,8 +48,8 @@ function useHeader() {
   const { c } = useTheme();
   return {
     headerStyle: { backgroundColor: c.bg },
-    headerTintColor: c.brand,
-    headerTitleStyle: { color: c.ink },
+    headerTintColor: c.ink,
+    headerTitleStyle: { color: c.ink, fontFamily: DISPLAY, fontSize: 20 },
     headerShadowVisible: false,
     contentStyle: { backgroundColor: c.bg },
   };
@@ -249,6 +250,8 @@ function Root() {
 }
 
 export default function App() {
+  // The display face for titles and figures. Until it loads, the system face stands in; nothing waits for it.
+  useFonts({ RozhaOne: require("./assets/fonts/RozhaOne-Regular.ttf") });
   return (
     <SafeAreaProvider>
       <ThemeProvider>

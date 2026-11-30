@@ -8,10 +8,7 @@ import type { StaffStack } from "../nav";
 import { useLoad, useSession } from "../session";
 import { useTheme } from "../theme";
 import type { ClientDetail, GateCheck, Proposal } from "../types";
-import {
-  AllocationBar, Badge, Body, Button, Card, DriftBands, Empty, ErrorNote, Field, H1, inr, inrShort, Loading, Notice, Rows, Screen, Segmented,
-  Stat, StatusBadge, titleCase,
-} from "../ui";
+import { AllocationBar, Badge, Body, Button, Card, DriftBands, Empty, ErrorNote, Field, H1, inr, inrShort, Loading, Notice, Rows, Screen, Segmented, Stat, StatSheet, StatusBadge, titleCase } from "../ui";
 
 type Nav = NativeStackNavigationProp<StaffStack>;
 
@@ -52,7 +49,7 @@ export function StaffOverview() {
       <H1 sub="What the agents found, and what needs a person.">Hello, {session!.user.name.split(" ")[0]}</H1>
       {isAdviser && <Button label="Run daily sweep" icon="play-outline" busy={busy} onPress={sweep} style={{ marginBottom: 14 }} />}
       {!!note && <Notice>{note}</Notice>}
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: 14 }}>
+      <StatSheet style={{ marginBottom: 14 }}>
         <Stat icon="wallet-outline" label="Assets under advice" value={inrShort(data.aua)} hint={plural(data.active_clients, "active client")} />
         <Stat icon="clipboard-outline" label="Awaiting approval" value={String(data.pending_approval)} attention={data.pending_approval > 0}
           hint={`${data.awaiting_client} waiting on clients`} />
@@ -60,7 +57,7 @@ export function StaffOverview() {
           hint={`${data.onboarding_clients} onboarding`} />
         <Stat icon="shield-checkmark-outline" label="Compliance items" value={String(data.open_alerts + data.open_grievances)}
           attention={data.open_alerts + data.open_grievances > 0} hint={`${plural(data.open_alerts, "alert")}, ${plural(data.open_grievances, "grievance")}`} />
-      </View>
+      </StatSheet>
       {data.pending_approval > 0 && isAdviser && (
         <Button label={`Review ${plural(data.pending_approval, "proposal")}`} variant="secondary" icon="arrow-forward"
           onPress={() => navigation.navigate("StaffTabs", { screen: "Approvals" } as never)} />
@@ -229,8 +226,8 @@ export function ClientsScreen() {
       {!data ? <Loading /> : rows.length === 0 ? <Empty icon="people-outline">No clients match.</Empty> : rows.map((r) => (
         <Pressable key={r.id} accessibilityRole="button" onPress={() => navigation.navigate("ClientDetail", { id: r.id })}
           style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: c.line }}>
-          <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: c.brandSoft, alignItems: "center", justifyContent: "center" }}>
-            <Text style={{ color: c.brand, fontWeight: "700" }}>{r.name.split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase()}</Text>
+          <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: c.accentSoft, alignItems: "center", justifyContent: "center" }}>
+            <Text style={{ color: c.ink, fontWeight: "700" }}>{r.name.split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase()}</Text>
           </View>
           <View style={{ flex: 1 }}>
             <Text style={{ color: c.ink, fontWeight: "600" }}>{r.name}</Text>

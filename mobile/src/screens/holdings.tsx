@@ -1,15 +1,15 @@
 // A client's own investments: see every purchase, add one, remove one, set cash, or import a statement.
 import { Ionicons } from "@expo/vector-icons";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import * as WebBrowser from "expo-web-browser";
 import { api } from "../api";
 import type { ClientStack } from "../nav";
 import { useLoad, useSession } from "../session";
 import { useTheme } from "../theme";
-import { Badge, Body, Button, Card, Empty, ErrorNote, Field, H1, inr, Loading, Notice, Screen, titleCase } from "../ui";
+import { Badge, Body, Button, Card, Empty, ErrorNote, Field, H1, inr, Loading, Notice, Screen, titleCase, type ViewHandle } from "../ui";
 import { SHARE_KINDS, wholeShares } from "../legs";
 import { parsePastDate, parseRupees, readableDate, rupeesReadback } from "../validation";
 
@@ -213,8 +213,12 @@ export function HoldingsScreen() {
   const { c } = useTheme();
   const { session } = useSession();
   const navigation = useNavigation<NativeStackNavigationProp<ClientStack>>();
+  const route = useRoute<RouteProp<ClientStack, "Holdings">>();
   const id = session!.user.client_id!;
   const { data, error, refreshing, reload, setData } = useLoad(() => api<Holdings>(`/clients/${id}/holdings`), [id]);
+  // Opened from the dashboard's Holdings title: the page opens at the holdings list, not the top.
+  const holdingsList = useRef<ViewHandle>(null);
+  const anchor = route.params?.focus === "holdings" ? holdingsList : undefined;
   const [cash, setCash] = useState("");
   const [cashBusy, setCashBusy] = useState(false);
   const [cashError, setCashError] = useState("");
@@ -260,7 +264,7 @@ export function HoldingsScreen() {
   const fromBroker = data.lots.some((x) => x.source === "angelone");
 
   return (
-    <Screen edges={["bottom"]} onRefresh={reload} refreshing={refreshing}>
+    <Screen edges={["bottom"]} onRefresh={reload} refreshing={refreshing} anchor={anchor}>
       <H1 sub="Every purchase you have told us about. Each one keeps its own date and cost, because tax depends on them.">Your investments</H1>
       <AngelOneCard onChanged={reload} />
       {!fromBroker && <Button label="Add a holding" icon="add" onPress={() => navigation.navigate("AddHolding")} style={{ marginBottom: 14 }} />}
@@ -285,6 +289,7 @@ export function HoldingsScreen() {
           <StartPortfolio clientId={id} onChanged={reload} />
         </>
       ) : (
+        <View ref={holdingsList} collapsable={false}>
         <Card title="Holdings" icon="layers-outline" sub={`${groups.length} ${groups.length === 1 ? "investment" : "investments"} · invested ${inr(invested)} · worth ${inr(value)}`}>
           {!!removeError && <ErrorNote message={removeError} />}
           {groups.map((g) => (
@@ -295,6 +300,7 @@ export function HoldingsScreen() {
               : "Removing only corrects your record here. It does not sell anything."}
           </Body>
         </Card>
+        </View>
       )}
     </Screen>
   );

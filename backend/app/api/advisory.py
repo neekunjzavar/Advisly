@@ -595,7 +595,8 @@ class RecommendationIn(BaseModel):
              summary="Start a recommendation of your own. It stays a private draft until you publish it")
 def create_recommendation(client_id: str, body: RecommendationIn, p: Principal = Depends(adviser_only), db: Session = Depends(get_db)):
     c = get_client_scoped(client_id, db, p)
-    legs = [advisory.make_leg(db, x.instrument_id, x.side, x.amount, x.reason, x.quantity) for x in body.legs or []]
+    held = advisory.held_units(db, c.id)
+    legs = [advisory.make_leg(db, x.instrument_id, x.side, x.amount, x.reason, x.quantity, held) for x in body.legs or []]
     x = Proposal(firm_id=c.firm_id, client_id=c.id, kind="adviser", status=advisory.DRAFT, origin="adviser",
                  created_by=_me(p).id, legs=legs, summary=body.summary.strip() or "Recommendation from your adviser",
                  rationale=body.rationale.strip(), risks=body.risks.strip(), assumptions=body.assumptions.strip(),
@@ -613,7 +614,8 @@ def edit_recommendation(proposal_id: str, body: RecommendationIn, p: Principal =
     if x.status != advisory.DRAFT:
         raise HTTPException(409, "Only a draft can be edited. Revise a published recommendation first.")
     if body.legs is not None:
-        x.legs = [advisory.make_leg(db, leg.instrument_id, leg.side, leg.amount, leg.reason, leg.quantity) for leg in body.legs]
+        held = advisory.held_units(db, x.client_id)
+        x.legs = [advisory.make_leg(db, leg.instrument_id, leg.side, leg.amount, leg.reason, leg.quantity, held) for leg in body.legs]
     for field in ("summary", "rationale", "risks", "assumptions"):
         setattr(x, field, getattr(body, field).strip() or (x.summary if field == "summary" else ""))
     if body.client_note is not None:

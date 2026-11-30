@@ -2,7 +2,7 @@
 import { Bot, Building2, ClipboardCheck, FileCheck2, Flag, FlaskConical, Gauge, Handshake, Inbox, KeyRound, Layers, LogOut, Menu, MessagesSquare, Radar, Receipt, ScrollText, ShieldCheck, TrendingDown, UserPlus, Users, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Logo } from "@/components/brand";
 import { Backdrop, markNavigation } from "@/components/motion";
 import { ThemeSwitch } from "@/components/theme";
@@ -93,11 +93,31 @@ function aiStatus(s: SystemStatus | null): { label: string; ok: boolean | null }
 }
 
 function NavLinks({ nav, pathname, badges }: { nav: { group: string; items: NavItem[] }[]; pathname: string; badges?: Badges | null }) {
+  const list = useRef<HTMLDivElement>(null);
+  const slider = useRef<HTMLSpanElement>(null);
+  const placed = useRef(false);
+  // Moves the paper tab behind the open page's link. The first placement jumps; later ones slide.
+  useLayoutEffect(() => {
+    const tab = slider.current;
+    const link = list.current?.querySelector<HTMLElement>('a[aria-current="page"]');
+    if (!tab) return;
+    if (!link) { tab.style.opacity = "0"; return; }
+    const still = !placed.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (still) tab.style.transition = "none";
+    tab.style.transform = `translateY(${link.offsetTop}px)`;
+    tab.style.height = `${link.offsetHeight}px`;
+    tab.style.opacity = "1";
+    if (still) { void tab.offsetHeight; tab.style.transition = ""; }
+    placed.current = true;
+  }, [pathname, nav]);
   return (
-    <nav aria-label="Main" className="flex-1 space-y-5 overflow-y-auto px-3 py-3">
+    <nav aria-label="Main" className="flex-1 overflow-y-auto py-3 pl-3">
+      <div ref={list} className="relative space-y-6">
+      {/* One strip of paper slides to whichever page is open. */}
+      <span ref={slider} aria-hidden className="page-tab tab-slider pointer-events-none absolute left-0 right-0 top-0 rounded-l-md opacity-0" />
       {nav.map(({ group, items }) => (
         <div key={group || "main"}>
-          {group && <p className="mb-1.5 px-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-3">{group}</p>}
+          {group && <p className="mb-1.5 px-3 text-[11px] font-bold uppercase tracking-[0.14em] text-thread">{group}</p>}
           <ul className="space-y-0.5">
             {items.map(({ href, label, Icon, badge }) => {
               const n = badge && badges ? badges[badge] : 0;
@@ -107,13 +127,13 @@ function NavLinks({ nav, pathname, badges }: { nav: { group: string; items: NavI
               return (
                 <li key={href}>
                   <Link prefetch={false} href={href} aria-current={active ? "page" : undefined}
-                    className={cn("group relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-[color,background-color,translate]",
-                      active ? "nav-active font-semibold text-brand" : "text-ink-2 hover:translate-x-0.5 hover:bg-surface-2 hover:text-ink")}>
-                    {active && <span className="absolute inset-y-1.5 -left-3 w-1 rounded-r-full bg-gradient-to-b from-brand to-accent shadow-[0_0_12px_var(--brand)]" aria-hidden />}
-                    <Icon className={cn("size-4 shrink-0 transition-transform group-hover:scale-110", active ? "text-brand" : "text-ink-3 group-hover:text-brand")} aria-hidden />
+                    className={cn("group relative z-[1] flex min-h-10 items-center gap-2.5 rounded-l-md py-2 pl-3 pr-4 text-[15px] transition-[color,background-color] duration-200",
+                      active ? "font-semibold text-ink" : "binding-muted hover:bg-black/15 hover:text-[#fbeee0]")}>
+                    <Icon className={cn("size-4 shrink-0", active ? "text-mark" : "text-thread/90")} aria-hidden />
                     {label}
                     {n > 0 && (
-                      <span className="ml-auto min-w-5 rounded-full bg-[var(--serious)] px-1.5 text-center text-[11px] font-semibold leading-5 text-white"
+                      <span className={cn("stamp ml-auto min-w-5 rounded-[2px] px-1 text-center text-[11px] font-bold leading-4",
+                        active ? "text-critical" : "text-thread")}
                         aria-label={`${n} ${BADGE_LABEL[badge!]}`}>{n}</span>
                     )}
                   </Link>
@@ -123,6 +143,7 @@ function NavLinks({ nav, pathname, badges }: { nav: { group: string; items: NavI
           </ul>
         </div>
       ))}
+      </div>
     </nav>
   );
 }
@@ -197,9 +218,9 @@ export function Shell({ children }: { children: ReactNode }) {
     return (
       <div className="flex min-h-screen items-center justify-center p-6 text-center">
         <div className="max-w-sm">
-          <p className="font-medium">Cannot reach the Advisly server</p>
+          <p className="font-display text-2xl">Cannot reach the Advisly server</p>
           <p className="mt-1 text-sm text-ink-2">Your work is saved. Check your connection, then try again.</p>
-          <button onClick={() => { setOffline(false); setRestored(false); }} className="mt-4 rounded-lg border border-line px-3 py-1.5 text-sm hover:bg-surface-2">Try again</button>
+          <button onClick={() => { setOffline(false); setRestored(false); }} className="btn-primary mt-4 min-h-10 rounded-md px-4 text-sm font-semibold">Try again</button>
         </div>
       </div>
     );
@@ -227,31 +248,29 @@ export function Shell({ children }: { children: ReactNode }) {
 
   const sidebar = (
     <>
-      <div className="flex items-center justify-between px-5 pb-2 pt-5">
-        <Link prefetch={false} href={settingUp(user) ? setupUrl(user) : homeFor(user.role)} className="min-w-0 rounded-lg">
-          <Logo sub={FIRM} />
+      <div className="flex items-center justify-between pb-3 pl-5 pr-6 pt-5">
+        <Link prefetch={false} href={settingUp(user) ? setupUrl(user) : homeFor(user.role)} className="min-w-0 rounded-md">
+          <Logo sub={FIRM} inverted />
         </Link>
-        <button aria-label="Close menu" onClick={() => setOpen(false)} className="rounded-lg p-2 text-ink-3 hover:bg-surface-2 lg:hidden">
+        <button aria-label="Close menu" onClick={() => setOpen(false)} className="rounded-md p-2 text-[#fbeee0] hover:bg-black/15 lg:hidden">
           <X className="size-5" aria-hidden />
         </button>
       </div>
       <NavLinks nav={nav} pathname={pathname} badges={badges} />
-      <div className="space-y-3 border-t border-line p-3">
-        <div className="rounded-lg border border-line bg-gradient-to-br from-surface-2/80 to-accent-soft/50 px-3 py-2.5 text-xs">
-          <p className="flex items-center gap-1.5 text-ink-3">
-            <span className={cn("size-2 shrink-0 rounded-full", ai.ok === null ? "bg-surface-3" : ai.ok ? "bg-[var(--good)]" : "bg-[var(--serious)]")} aria-hidden />
-            <span className="truncate">{ai.label}</span>
-          </p>
-        </div>
+      <div className="space-y-3 border-t border-black/20 py-3 pl-3 pr-6">
+        <p className="flex items-center gap-2 px-2 text-xs binding-muted">
+          <span className={cn("size-2 shrink-0 rounded-full ring-2 ring-black/20", ai.ok === null ? "bg-[#fbeee0]/40" : ai.ok ? "bg-[#8fe0a5]" : "bg-thread")} aria-hidden />
+          <span className="truncate">{ai.label}</span>
+        </p>
         <div className="flex items-center gap-2">
-          <Link prefetch={false} href="/account/" title="Account settings" className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1 hover:bg-surface-2">
+          <Link prefetch={false} href="/account/" title="Account settings" className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md p-1 hover:bg-black/15">
             <Avatar name={user.name} />
             <span className="min-w-0">
-              <span className="block truncate text-sm font-medium">{user.name}</span>
-              <span className="block text-xs capitalize text-ink-3">{user.role}</span>
+              <span className="block truncate text-sm font-semibold text-[#fbeee0]">{user.name}</span>
+              <span className="block text-xs capitalize binding-muted">{user.role}</span>
             </span>
           </Link>
-          <button aria-label="Sign out" title="Sign out" onClick={signOut} className="rounded-lg p-2 text-ink-3 hover:bg-surface-2 hover:text-ink">
+          <button aria-label="Sign out" title="Sign out" onClick={signOut} className="rounded-md p-2 binding-muted hover:bg-black/15 hover:text-[#fbeee0]">
             <LogOut className="size-4" aria-hidden />
           </button>
         </div>
@@ -261,29 +280,29 @@ export function Shell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[248px_1fr]">
+    <div className="min-h-screen lg:grid lg:grid-cols-[256px_1fr]">
       <Backdrop />
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-surface/85 px-4 py-2.5 backdrop-blur-md lg:hidden">
-        <Logo />
-        <button aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(true)} className="rounded-lg p-2 hover:bg-surface-2">
+      <header className="binding sticky top-0 z-30 flex items-center justify-between px-4 py-2.5 lg:hidden">
+        <Logo inverted />
+        <button aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(true)} className="rounded-md p-2 text-[#fbeee0] hover:bg-black/15">
           <Menu className="size-5" aria-hidden />
         </button>
       </header>
 
       {/* Phone and tablet: the menu slides over the page. */}
       <div className={cn("fixed inset-0 z-40 lg:hidden", open ? "" : "pointer-events-none")} aria-hidden={!open}>
-        <div className={cn("absolute inset-0 bg-black/40 transition-opacity", open ? "opacity-100" : "opacity-0")} onClick={() => setOpen(false)} />
-        <aside className={cn("sidebar absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col border-r border-line shadow-overlay transition-transform",
+        <div className={cn("absolute inset-0 bg-black/45 transition-opacity", open ? "opacity-100" : "opacity-0")} onClick={() => setOpen(false)} />
+        <aside className={cn("binding absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col shadow-overlay transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
           open ? "translate-x-0" : "-translate-x-full")}>
           {open && sidebar}
         </aside>
       </div>
 
-      <aside className="sidebar hidden border-r border-line shadow-[8px_0_30px_-22px_rgb(0_0_0/0.6)] lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
+      <aside className="binding hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
         {sidebar}
       </aside>
 
-      <main className="min-w-0 px-4 py-6 sm:px-6 lg:px-10 lg:py-9">
+      <main className="min-w-0 px-4 py-7 sm:px-6 lg:px-12 lg:py-10">
         <div className="rise mx-auto max-w-6xl" key={pathname}>{children}</div>
       </main>
     </div>

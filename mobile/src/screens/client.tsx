@@ -3,7 +3,7 @@ import * as Haptics from "expo-haptics";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useEffect, useState } from "react";
-import { Platform, Text, View } from "react-native";
+import { Platform, Pressable, Text, View } from "react-native";
 import { api } from "../api";
 import type { ClientStack } from "../nav";
 import { useLoad, useSession } from "../session";
@@ -11,9 +11,7 @@ import { useTheme } from "../theme";
 import { orderText } from "../legs";
 import type { ClientDetail, Proposal } from "../types";
 import { StartPortfolio } from "./holdings";
-import {
-  AllocationBar, Badge, Body, Button, Card, DriftBands, Empty, ErrorNote, H1, inr, inrShort, Loading, Notice, Rows, Screen, Stat, StatusBadge, titleCase,
-} from "../ui";
+import { AllocationBar, Badge, Body, Button, Card, DriftBands, Empty, ErrorNote, H1, inr, inrShort, Loading, Notice, Rows, Screen, Stat, StatSheet, StatusBadge, titleCase } from "../ui";
 
 const tap = () => { if (Platform.OS !== "web") void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); };
 
@@ -111,11 +109,11 @@ export function ClientHome() {
 
       {v.total_value > 0 && (
         <>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: 14 }}>
+          <StatSheet style={{ marginBottom: 14 }}>
             <Stat icon="wallet-outline" label="Portfolio value" value={inrShort(v.total_value)} onPress={() => navigation.navigate("Holdings")} />
             <Stat icon="trending-up-outline" label="Unrealised gain" value={inrShort(gain)} hint={v.cost_basis ? `${((gain / v.cost_basis) * 100).toFixed(1)}% on cost` : undefined}
               onPress={() => navigation.navigate("Holdings")} />
-          </View>
+          </StatSheet>
           <Card title="Allocation" icon="pie-chart-outline" sub={rp ? `${rp.category} risk profile` : undefined}>
             <AllocationBar byClass={v.by_class} total={v.total_value} />
           </Card>
@@ -126,33 +124,39 @@ export function ClientHome() {
             </Card>
           )}
           <Card title="Holdings" icon="layers-outline" sub={`${v.positions.length} ${v.positions.length === 1 ? "position" : "positions"} · cash ${inr(v.cash)}`}
+            onTitlePress={() => navigation.navigate("Holdings", { focus: "holdings" })} titleHint="Opens your holdings in Investments"
             right={<Text accessibilityRole="link" onPress={() => navigation.navigate("Holdings")} style={{ color: c.brand, fontWeight: "600" }}>Manage</Text>}>
             {v.positions.map((pos) => (
-              <View key={pos.instrument_id} style={{ flexDirection: "row", justifyContent: "space-between", paddingVertical: 9, borderTopWidth: 1, borderTopColor: "transparent", gap: 10 }}>
+              <Pressable key={pos.instrument_id} accessibilityRole="link" accessibilityHint="Opens your holdings in Investments"
+                onPress={() => navigation.navigate("Holdings", { focus: "holdings" })}
+                style={({ pressed }) => ({ flexDirection: "row", justifyContent: "space-between", paddingVertical: 9, borderTopWidth: 1, borderTopColor: "transparent", gap: 10, opacity: pressed ? 0.6 : 1 })}>
                 <View style={{ flex: 1 }}>
-                  <Body style={{ color: undefined }}>{pos.name}</Body>
+                  <Body style={{ color: c.ink, fontWeight: "600" }}>{pos.name}</Body>
                   <Body muted small>{titleCase(pos.asset_class)} · {pos.weight.toFixed(1)}%</Body>
                 </View>
                 <View style={{ alignItems: "flex-end" }}>
                   <Body>{inr(pos.value)}</Body>
                   <GainText value={pos.gain} />
                 </View>
-              </View>
+              </Pressable>
             ))}
           </Card>
         </>
       )}
 
       {data.proposals.filter((p) => p.status !== "adviser_approved").length > 0 && (
-        <Card title="Past recommendations" icon="time-outline">
+        <Card title="Past recommendations" icon="time-outline"
+          onTitlePress={() => navigation.navigate("ClientTabs", { screen: "AdviceTab" })} titleHint="Opens all your advice">
           {data.proposals.filter((p) => p.status !== "adviser_approved").slice(0, 8).map((p) => (
-            <View key={p.id} style={{ paddingVertical: 8, gap: 4 }}>
+            <Pressable key={p.id} accessibilityRole="link" accessibilityHint="Opens this recommendation in Advice"
+              onPress={() => navigation.navigate("Advice", { id: p.id })}
+              style={({ pressed }) => ({ paddingVertical: 8, gap: 4, opacity: pressed ? 0.6 : 1 })}>
               <Body>{p.summary}</Body>
               <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
                 <StatusBadge status={p.status} />
                 <Body muted small>{titleCase(p.kind)}</Body>
               </View>
-            </View>
+            </Pressable>
           ))}
         </Card>
       )}

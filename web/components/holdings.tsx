@@ -345,6 +345,11 @@ export function HoldingsManager({ clientId, canEdit }: { clientId: string; canEd
   const [importing, setImporting] = useState(false);
 
   const h = local ?? data;
+  // Arriving from a dashboard's Holdings title (#holdings): the card only exists once the data is in, so scroll then.
+  const ready = !!h;
+  useEffect(() => {
+    if (ready && window.location.hash === "#holdings") document.getElementById("holdings")?.scrollIntoView({ block: "start" });
+  }, [ready]);
   if (error) return <ErrorNote message={error} />;
   if (loading && !h) return <Loading />;
   if (!h) return null;
@@ -423,7 +428,7 @@ export function HoldingsManager({ clientId, canEdit }: { clientId: string; canEd
         {cashMsg && <p role={cashMsg.ok ? "status" : "alert"} className={cn("mt-2 text-sm", cashMsg.ok ? "text-good" : "text-critical")}>{cashMsg.text}</p>}
       </Card>
 
-      <Card title="Holdings on file" icon={Layers}
+      <Card id="holdings" title="Holdings on file" icon={Layers}
         description={h.lots.length ? `${groupLots(h.lots).length} ${groupLots(h.lots).length === 1 ? "investment" : "investments"} · invested ${rupees(invested)} · worth ${rupees(value)}` : undefined}>
         {actionError && <div className="mb-3"><ErrorNote message={actionError} /></div>}
         {h.lots.length === 0 ? <Empty icon={Layers}>No holdings yet.{canEdit ? " Add one above, or import a statement." : ""}</Empty> : (

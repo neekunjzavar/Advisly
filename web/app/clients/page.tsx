@@ -3,7 +3,7 @@ import { Plus, Search, Users, X } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { Button, Card, Empty, ErrorNote, Field, inputClass, Loading, PageHeader, Person, StatusBadge, Table, Td } from "@/components/ui";
 import { api, useApi } from "@/lib/api";
-import { cn, rupees, title } from "@/lib/utils";
+import { clientCategory, cn, rupees } from "@/lib/utils";
 
 const FILTERS = [
   { key: "all", label: "All" },
@@ -105,7 +105,7 @@ export default function ClientsPage() {
               <tr key={c.id}>
                 <Td><Person name={c.name} sub={c.email} href={`/clients/view/?id=${c.id}`} /></Td>
                 <Td className="text-ink-2">{c.family}</Td>
-                <Td className="text-ink-2">{title(c.category)}</Td>
+                <Td className="text-ink-2">{clientCategory(c.category)}</Td>
                 <Td className="text-ink-2">{c.risk_category ?? "—"}</Td>
                 <Td right>{c.status === "active" ? rupees(c.value) : "—"}</Td>
                 <Td><StatusBadge status={c.status} /></Td>

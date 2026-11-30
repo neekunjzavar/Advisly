@@ -1,152 +1,183 @@
 @import "tailwindcss";
-@import "@fontsource-variable/inter";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-/* Light theme. Chart series and status colours are validated sets: change them only together. */
+/* ------------------------------------------------------------------------------------------------------------
+   The Merchant's Ledger. Advisly keeps the books for advisers, so the product is a ledger: a red cloth binding
+   holds every screen, the work sits on ruled paper, and status is stamped like an entry. Ink has jobs:
+   ink-black for figures and primary actions, indigo for the human hand (links, focus, notes), red only for
+   rules, losses and anything critical. Every pair used for text is checked to WCAG AA in both themes.
+   ------------------------------------------------------------------------------------------------------------ */
+
+@font-face { font-family: "Rozha One"; font-weight: 400; font-display: swap; src: url("/fonts/rozha-one-400-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Rozha One"; font-weight: 400; font-display: swap; src: url("/fonts/rozha-one-400-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Mukta"; font-weight: 400; font-display: swap; src: url("/fonts/mukta-400-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Mukta"; font-weight: 400; font-display: swap; src: url("/fonts/mukta-400-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Mukta"; font-weight: 500 600; font-display: swap; src: url("/fonts/mukta-600-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Mukta"; font-weight: 500 600; font-display: swap; src: url("/fonts/mukta-600-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Mukta"; font-weight: 700 800; font-display: swap; src: url("/fonts/mukta-800-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Mukta"; font-weight: 700 800; font-display: swap; src: url("/fonts/mukta-800-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Kalam"; font-weight: 400; font-display: swap; src: url("/fonts/kalam-400-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+/* Day: turmeric ruled paper. Chart series and status colours are validated sets: change them only together. */
 :root {
   color-scheme: light;
-  --bg: #f3f6fa;
-  --surface: #ffffff;
-  --surface-2: #f1f4f9;
-  --surface-3: #e4e9f1;
-  --line: #dfe5ee;
-  --line-strong: #c8d1de;
-  --ink: #111827;
-  --ink-2: #414b5c;
-  --ink-3: #5f6b7e;
-  --brand: #0d6274;
-  --brand-strong: #0a4c5b;
-  --brand-ink: #ffffff;
-  --brand-soft: #e0f1f4;
-  --brand-line: #b4d9e0;
-  --accent: #5b4bd6;
-  --accent-soft: #ebe9fb;
-  --series-1: #2a78d6;
-  --series-2: #eb6834;
-  --series-3: #1baf7a;
-  --series-4: #eda100;
-  --good: #0ca30c;
-  --good-ink: #006300;
-  --good-soft: #e6f5ea;
-  --warning: #fab219;
-  --warning-ink: #7a5200;
-  --warning-soft: #fdf3dc;
-  --serious: #ec835a;
-  --serious-ink: #a23b12;
-  --serious-soft: #fcebe3;
-  --critical: #d03b3b;
-  --critical-ink: #b02a2a;
-  --critical-soft: #fbe7e7;
-  --band: #d5dbe5;
-  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.05);
-  --shadow-md: 0 1px 2px rgb(16 24 40 / 0.05), 0 6px 16px rgb(16 24 40 / 0.07);
-  --shadow-lg: 0 14px 36px rgb(16 24 40 / 0.16);
-  --ring: rgb(13 98 116 / 0.25);
-  /* The page is never one flat colour: two soft glows sit behind everything. */
-  --glow-1: rgb(13 98 116 / 0.16);
-  --glow-2: rgb(91 75 214 / 0.12);
-  --glow-3: rgb(235 104 52 / 0.07);
-  --grid-dot: rgb(17 24 39 / 0.07);
-  --card-fill: rgb(255 255 255 / 0.86);
-  --btn-glow: rgb(13 98 116 / 0.35);
-  --card-top: rgb(255 255 255 / 0);
-  --sidebar: linear-gradient(180deg, #ffffff 0%, #f6f9fc 100%);
-  --brand-gradient: linear-gradient(135deg, #0d6274 0%, #1a7f8f 100%);
+  --bg: #f6e4ac;
+  --surface: #fefaee;
+  --surface-2: #f4ebd1;
+  --surface-3: #eaddbd;
+  --line: #e2d3b3;
+  --line-strong: #c5ad86;
+  --ink: #231813;
+  --ink-2: #4a392f;
+  --ink-3: #6b5648;
+  --brand: #3644a0;
+  --brand-strong: #242e82;
+  --brand-ink: #fefaee;
+  --brand-soft: #e2e6ff;
+  --brand-line: #b0bbeb;
+  --accent: #b7760f;
+  --accent-soft: #f7e6c3;
+  --cloth: #921b14;
+  --cloth-deep: #650f0c;
+  /* How strongly the red cloth shows over the page colour. Day stays solid so the cream labels stay AA on turmeric. */
+  --binding-tint: 100%;
+  --thread: #ebbc63;
+  --rule: #c52c2a;
+  --rule-soft: #e5b8a9;
+  --ruling: rgb(197 173 134 / 0.28);
+  --press: #231813;
+  --press-ink: #fefaee;
+  --mark: #4a392f;
+  --danger-ink: #fefaee;
+  --series-1: #3c4ba2;
+  --series-2: #b77610;
+  --series-3: #177c52;
+  --series-4: #815849;
+  --good: #298646;
+  --good-ink: #195c2e;
+  --good-soft: #d4f1d8;
+  --warning: #e6ac3d;
+  --warning-ink: #7b5117;
+  --warning-soft: #fceabe;
+  --serious: #dc7b40;
+  --serious-ink: #97400d;
+  --serious-soft: #ffe1cc;
+  --critical: #c52c2a;
+  --critical-ink: #a51f1e;
+  --critical-soft: #ffdedb;
+  --band: #e0cfac;
+  --shadow-sm: 0 1px 0 rgb(101 15 12 / 0.06), 0 1px 3px rgb(35 24 19 / 0.06);
+  --shadow-md: 0 1px 0 rgb(101 15 12 / 0.06), 0 10px 24px -10px rgb(35 24 19 / 0.22);
+  --shadow-lg: 0 22px 48px -12px rgb(35 24 19 / 0.38);
+  --ring: rgb(54 68 160 / 0.28);
 }
 
+/* Night: the same book by lamplight, on dark leather. */
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-theme="light"])) {
     color-scheme: dark;
-    --bg: #070d19;
-    --surface: #0f182b;
-    --surface-2: #172339;
-    --surface-3: #22314e;
-    --line: #223049;
-    --line-strong: #344869;
-    --ink: #eef2f9;
-    --ink-2: #bcc6d8;
-    --ink-3: #8e9bb3;
-    --brand: #56c8d8;
-    --brand-strong: #7ddbe8;
-    --brand-ink: #05222a;
-    --brand-soft: #123442;
-    --brand-line: #1f5868;
-    --accent: #a497ff;
-    --accent-soft: #231f4a;
-    --series-1: #3987e5;
-    --series-2: #d95926;
-    --series-3: #199e70;
-    --series-4: #c98500;
-    --good-ink: #4fd08a;
-    --good-soft: #0f2b24;
-    --warning-ink: #fbbf3c;
-    --warning-soft: #2f2712;
-    --serious-ink: #f2916a;
-    --serious-soft: #35211b;
-    --critical-ink: #f58e98;
-    --critical-soft: #381a25;
-    --band: #344869;
-    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35);
-    --shadow-md: 0 1px 2px rgb(0 0 0 / 0.35), 0 8px 20px rgb(0 0 0 / 0.3);
-    --shadow-lg: 0 16px 40px rgb(0 0 0 / 0.55);
-    --ring: rgb(86 200 216 / 0.3);
-    --glow-1: rgb(34 166 190 / 0.3);
-    --glow-2: rgb(122 100 245 / 0.26);
-    --glow-3: rgb(240 120 90 / 0.1);
-    --grid-dot: rgb(190 215 255 / 0.09);
-    --card-fill: rgb(15 24 43 / 0.82);
-    --btn-glow: rgb(63 182 201 / 0.45);
-    --card-top: rgb(255 255 255 / 0.05);
-    --sidebar: linear-gradient(180deg, #0f192b 0%, #0b1322 100%);
-    --brand-gradient: linear-gradient(135deg, #3fb6c9 0%, #6fd6c8 100%);
+    --bg: #160d09;
+    --surface: #201511;
+    --surface-2: #2a1d18;
+    --surface-3: #392a23;
+    --line: #3b2c26;
+    --line-strong: #5b493f;
+    --ink: #f2e7ce;
+    --ink-2: #cec2af;
+    --ink-3: #ab9c8b;
+    --brand: #a0adeb;
+    --brand-strong: #bdc8f9;
+    --brand-ink: #160d09;
+    --brand-soft: #222741;
+    --brand-line: #414978;
+    --accent: #ebbc63;
+    --accent-soft: #3c2a0e;
+    --cloth: #72130d;
+    --cloth-deep: #460a08;
+    --binding-tint: 34%;
+    --thread: #ebbc63;
+    --rule: #d95448;
+    --rule-soft: #6a2c25;
+    --ruling: rgb(91 73 63 / 0.22);
+    --press: #f2e7ce;
+    --press-ink: #160d09;
+    --mark: #ebbc63;
+    --danger-ink: #160d09;
+    --series-1: #869ae3;
+    --series-2: #dda552;
+    --series-3: #59b387;
+    --series-4: #bf9380;
+    --good: #5bbd74;
+    --good-ink: #83d494;
+    --good-soft: #0f2e1b;
+    --warning: #eab444;
+    --warning-ink: #f2c86c;
+    --warning-soft: #38280a;
+    --serious: #ec915c;
+    --serious-ink: #f7a97c;
+    --serious-soft: #402315;
+    --critical: #e86156;
+    --critical-ink: #fb9890;
+    --critical-soft: #451e1c;
+    --band: #4a392f;
+    --shadow-sm: 0 1px 0 rgb(0 0 0 / 0.3);
+    --shadow-md: 0 1px 0 rgb(0 0 0 / 0.3), 0 12px 26px -10px rgb(0 0 0 / 0.6);
+    --shadow-lg: 0 24px 50px -12px rgb(0 0 0 / 0.75);
+    --ring: rgb(160 173 235 / 0.32);
   }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #070d19;
-  --surface: #0f182b;
-  --surface-2: #172339;
-  --surface-3: #22314e;
-  --line: #223049;
-  --line-strong: #344869;
-  --ink: #eef2f9;
-  --ink-2: #bcc6d8;
-  --ink-3: #8e9bb3;
-  --brand: #56c8d8;
-  --brand-strong: #7ddbe8;
-  --brand-ink: #05222a;
-  --brand-soft: #123442;
-  --brand-line: #1f5868;
-  --accent: #a497ff;
-  --accent-soft: #231f4a;
-  --series-1: #3987e5;
-  --series-2: #d95926;
-  --series-3: #199e70;
-  --series-4: #c98500;
-  --good-ink: #4fd08a;
-  --good-soft: #0f2b24;
-  --warning-ink: #fbbf3c;
-  --warning-soft: #2f2712;
-  --serious-ink: #f2916a;
-  --serious-soft: #35211b;
-  --critical-ink: #f58e98;
-  --critical-soft: #381a25;
-  --band: #344869;
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35);
-  --shadow-md: 0 1px 2px rgb(0 0 0 / 0.35), 0 8px 20px rgb(0 0 0 / 0.3);
-  --shadow-lg: 0 16px 40px rgb(0 0 0 / 0.55);
-  --ring: rgb(86 200 216 / 0.3);
-  --glow-1: rgb(34 166 190 / 0.3);
-  --glow-2: rgb(122 100 245 / 0.26);
-    --glow-3: rgb(240 120 90 / 0.1);
-    --grid-dot: rgb(190 215 255 / 0.09);
-    --card-fill: rgb(15 24 43 / 0.82);
-    --btn-glow: rgb(63 182 201 / 0.45);
-  --card-top: rgb(255 255 255 / 0.05);
-  --sidebar: linear-gradient(180deg, #0f192b 0%, #0b1322 100%);
-  --brand-gradient: linear-gradient(135deg, #3fb6c9 0%, #6fd6c8 100%);
+  --bg: #160d09;
+  --surface: #201511;
+  --surface-2: #2a1d18;
+  --surface-3: #392a23;
+  --line: #3b2c26;
+  --line-strong: #5b493f;
+  --ink: #f2e7ce;
+  --ink-2: #cec2af;
+  --ink-3: #ab9c8b;
+  --brand: #a0adeb;
+  --brand-strong: #bdc8f9;
+  --brand-ink: #160d09;
+  --brand-soft: #222741;
+  --brand-line: #414978;
+  --accent: #ebbc63;
+  --accent-soft: #3c2a0e;
+  --cloth: #72130d;
+  --cloth-deep: #460a08;
+  --binding-tint: 34%;
+  --thread: #ebbc63;
+  --rule: #d95448;
+  --rule-soft: #6a2c25;
+  --ruling: rgb(91 73 63 / 0.22);
+  --press: #f2e7ce;
+  --press-ink: #160d09;
+  --mark: #ebbc63;
+  --danger-ink: #160d09;
+  --series-1: #869ae3;
+  --series-2: #dda552;
+  --series-3: #59b387;
+  --series-4: #bf9380;
+  --good: #5bbd74;
+  --good-ink: #83d494;
+  --good-soft: #0f2e1b;
+  --warning: #eab444;
+  --warning-ink: #f2c86c;
+  --warning-soft: #38280a;
+  --serious: #ec915c;
+  --serious-ink: #f7a97c;
+  --serious-soft: #402315;
+  --critical: #e86156;
+  --critical-ink: #fb9890;
+  --critical-soft: #451e1c;
+  --band: #4a392f;
+  --shadow-sm: 0 1px 0 rgb(0 0 0 / 0.3);
+  --shadow-md: 0 1px 0 rgb(0 0 0 / 0.3), 0 12px 26px -10px rgb(0 0 0 / 0.6);
+  --shadow-lg: 0 24px 50px -12px rgb(0 0 0 / 0.75);
+  --ring: rgb(160 173 235 / 0.32);
 }
 
 @theme inline {
@@ -166,6 +197,13 @@
   --color-brand-line: var(--brand-line);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
+  --color-cloth: var(--cloth);
+  --color-cloth-deep: var(--cloth-deep);
+  --color-thread: var(--thread);
+  --color-rule: var(--rule);
+  --color-press: var(--press);
+  --color-press-ink: var(--press-ink);
+  --color-mark: var(--mark);
   --color-good: var(--good-ink);
   --color-good-soft: var(--good-soft);
   --color-warning: var(--warning-ink);
@@ -177,16 +215,20 @@
   --shadow-card: var(--shadow-sm);
   --shadow-raised: var(--shadow-md);
   --shadow-overlay: var(--shadow-lg);
-  --font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Ledger corners are nearly square: every rounded box in the app follows these. Pills stay round. */
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-xl: 5px;
+  --radius-2xl: 6px;
+  --font-sans: "Mukta", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Rozha One", Georgia, serif;
+  --font-hand: "Kalam", "Segoe Print", cursive;
 }
 
-/* The page colour and its two fixed glows belong to the root, so the moving backdrop can sit between them and
-   the content. */
+/* The page is ruled paper; sheets laid on it are plain. */
 html {
-  background:
-    radial-gradient(900px 520px at 88% -8%, var(--glow-1), transparent 62%),
-    radial-gradient(760px 480px at 12% 108%, var(--glow-2), transparent 60%),
-    var(--bg);
+  background-color: var(--bg);
+  background-image: repeating-linear-gradient(180deg, transparent 0 31px, var(--ruling) 31px 32px);
   background-attachment: fixed;
 }
 
@@ -194,113 +236,110 @@ body {
   min-height: 100vh;
   color: var(--ink);
   font-family: var(--font-sans);
-  font-feature-settings: "cv11", "ss01";
+  font-size: 15px;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
 ::selection {
-  background: var(--brand-soft);
-  color: var(--ink);
+  background: var(--brand);
+  color: var(--brand-ink);
 }
 
 .tabular {
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .mono {
   font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
 }
 
-/* Surfaces. A card is slightly see-through, so the lights behind the page tint it, and has a faint light
-   edge along the top so it reads as raised. */
+.font-display {
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+
+.font-hand {
+  font-family: var(--font-hand);
+}
+
+/* Every grid column may shrink to the page: a wide table or a one-line summary scrolls or truncates inside its
+   sheet instead of pushing the page sideways on a phone. */
+main .grid > * {
+  min-width: 0;
+}
+
+/* A sheet of paper laid on the ruled page. */
 .card {
-  background: linear-gradient(180deg, var(--card-top), transparent 64px), var(--card-fill);
-  transition: border-color 0.25s, box-shadow 0.25s;
+  background: var(--surface);
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
 
-.card:hover {
-  border-color: color-mix(in srgb, var(--brand-line) 65%, var(--line));
-  box-shadow: var(--shadow-md);
+a.card:hover,
+.card:has(> header a:hover) {
+  border-color: var(--line-strong);
 }
 
-/* A number tile: a glow in its corner, and a highlight that follows the pointer while the tile leans. */
+/* A ledger entry with one figure. The figure is set in the display face. */
 .stat {
   position: relative;
+}
+
+.stat-figure {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-variant-numeric: lining-nums;
+  letter-spacing: -0.01em;
+}
+
+/* A row of headline figures is one ledger sheet: the sheet shows through 1px gaps as ruled column lines. */
+:where(div):has(> .stat) {
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: 5px;
   overflow: hidden;
-  isolation: isolate;
-  transform-style: preserve-3d;
+  box-shadow: var(--shadow-sm);
 }
 
-.stat::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  top: -56px;
-  right: -56px;
-  width: 170px;
-  height: 170px;
-  border-radius: 50%;
-  background: radial-gradient(circle, var(--glow-1), transparent 68%);
+:where(div):has(> .stat) > .stat {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
 
-.stat-attention::before {
-  background: radial-gradient(circle, color-mix(in srgb, var(--serious) 30%, transparent), transparent 68%);
+/* The binding: red cloth laid over the page. At night it is sheer, so the dark brown shows evenly through it.
+   It is mixed with the page colour rather than see-through, so the menu sliding over content stays legible. */
+.binding {
+  color: #fbeee0;
+  background-color: color-mix(in srgb, var(--cloth) var(--binding-tint), var(--bg));
 }
 
-.stat::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(260px circle at var(--gx, 50%) var(--gy, 50%), rgb(255 255 255 / 0.12), transparent 62%);
-  opacity: 0;
-  transition: opacity 0.3s;
+/* A page tab: a strip of paper joined to the page that slides along the binding to the open page. */
+.tab-slider {
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), height 0.28s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.stat:hover::after {
-  opacity: 1;
+.page-tab {
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: 0 1px 0 rgb(0 0 0 / 0.18);
 }
 
-.sidebar {
-  background: var(--sidebar);
+.binding-muted {
+  color: rgb(251 238 224 / 0.82);
 }
 
-.nav-active {
-  background: linear-gradient(90deg, var(--brand-soft), color-mix(in srgb, var(--brand-soft) 25%, transparent));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-line) 70%, transparent), 0 6px 18px -12px var(--btn-glow);
-}
-
-.logo-mark {
-  filter: drop-shadow(0 4px 10px var(--btn-glow));
-}
-
+/* Primary action: an ink stamp. */
 .btn-primary {
-  position: relative;
-  overflow: hidden;
-  background: var(--brand-gradient);
-  color: var(--brand-ink);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 10px 24px -12px var(--btn-glow);
-}
-
-/* A band of light crosses the button when it is pointed at. */
-.btn-primary::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(105deg, transparent 36%, rgb(255 255 255 / 0.38) 50%, transparent 64%);
-  transform: translateX(-120%);
-  transition: transform 0.75s ease;
+  background: var(--press);
+  color: var(--press-ink);
+  box-shadow: 0 1px 0 rgb(0 0 0 / 0.25), inset 0 0 0 1px var(--press);
 }
 
 .btn-primary:hover:not(:disabled) {
-  filter: brightness(1.06);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 14px 30px -12px var(--btn-glow);
-}
-
-.btn-primary:hover:not(:disabled)::after {
-  transform: translateX(120%);
+  background: color-mix(in srgb, var(--press) 86%, var(--brand));
 }
 
 /* A table bleeds to the card's padding edge. In a card with no padding there is nothing to bleed into. */
@@ -313,134 +352,90 @@ body {
   overflow: hidden;
 }
 
-.table-bleed tbody tr:hover {
-  box-shadow: inset 3px 0 0 var(--brand);
+/* On a phone the first column stays put while the figures scroll under it, with a fold shadow as the cue. */
+.table-bleed {
+  -webkit-overflow-scrolling: touch;
+  background:
+    linear-gradient(90deg, var(--surface) 30%, transparent) left / 32px 100% no-repeat local,
+    linear-gradient(270deg, var(--surface) 30%, transparent) right / 32px 100% no-repeat local,
+    linear-gradient(90deg, rgb(35 24 19 / 0.14), transparent) left / 10px 100% no-repeat scroll,
+    linear-gradient(270deg, rgb(35 24 19 / 0.14), transparent) right / 10px 100% no-repeat scroll;
 }
 
-/* The page title fades from ink into the brand colour and carries a short rule that draws itself in. */
+.table-bleed tbody tr:hover > td {
+  background: color-mix(in srgb, var(--brand-soft) 45%, transparent);
+}
+
+@media (max-width: 640px) {
+  .table-bleed tbody td:first-child,
+  .table-bleed thead th:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--surface);
+    box-shadow: 1px 0 0 var(--line);
+  }
+  .table-bleed thead th:first-child {
+    background: var(--surface-2);
+  }
+}
+
+/* The page title inks in from left to right when the page opens. */
 .page-title {
-  width: fit-content;
-  max-width: 100%;
-  background: linear-gradient(92deg, var(--ink) 40%, var(--brand-strong) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+  animation: ink-in 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.page-title::after {
-  content: "";
-  display: block;
-  width: 44px;
-  height: 3px;
-  margin-top: 10px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--brand), var(--accent));
+@keyframes ink-in {
+  from { clip-path: inset(-10% 40% -20% 0); }
+  to { clip-path: inset(-10% -2% -20% 0); }
+}
+
+/* The double rule under a page header, drawn from the left. */
+.double-rule {
+  height: 6px;
+  border-top: 2px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
   transform-origin: left;
-  animation: rule-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-@keyframes rule-in {
-  from { transform: scaleX(0.3); }
+  animation: grow-in 0.9s 0.15s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes grow-in {
   from { transform: scaleX(0); }
 }
 
-/* Bars and meters grow from the left when they appear. */
-.grow-x {
-  transform-origin: left;
-  animation: grow-in 1s cubic-bezier(0.16, 1, 0.3, 1) both;
+/* A rubber stamp: square, double-ruled, small capitals. */
+.stamp {
+  border: 1.5px solid currentColor;
+  outline: 1px solid color-mix(in srgb, currentColor 55%, transparent);
+  outline-offset: 1.5px;
+  letter-spacing: 0.02em;
 }
 
-@keyframes bob {
-  from { transform: translateY(-3px); }
-  to { transform: translateY(3px); }
+/* The sign-in cover. */
+.cover {
+  color: #fbeee0;
+  background-color: var(--cloth);
 }
 
-.bob {
-  animation: bob 2.6s ease-in-out infinite alternate;
-}
-
-/* Behind every signed-in page. */
-.backdrop-grid {
-  background-image: radial-gradient(var(--grid-dot) 1px, transparent 1.4px);
-  background-size: 26px 26px;
-  -webkit-mask-image: radial-gradient(120% 90% at 70% 0%, #000 0%, transparent 76%);
-  mask-image: radial-gradient(120% 90% at 70% 0%, #000 0%, transparent 76%);
-}
-
-.backdrop-light {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(90px);
-}
-
-.backdrop-globe {
-  opacity: 0.6;
-  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 38%, transparent 70%);
-  mask-image: radial-gradient(circle at 50% 50%, #000 38%, transparent 70%);
-}
-
-/* The sign-in artwork is always a night sky, whichever theme is chosen. */
-.auth-panel {
-  background:
-    radial-gradient(110% 70% at 88% 0%, #12406a 0%, transparent 60%),
-    radial-gradient(90% 60% at 0% 100%, #2c2178 0%, transparent 58%),
-    linear-gradient(160deg, #081327 0%, #050a17 100%);
-}
-
-.stars {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.75;
-  background-image:
-    radial-gradient(1.2px 1.2px at 8% 12%, #fff 50%, transparent 52%),
-    radial-gradient(1px 1px at 19% 34%, #cfe9ff 50%, transparent 52%),
-    radial-gradient(1.4px 1.4px at 31% 8%, #fff 50%, transparent 52%),
-    radial-gradient(1px 1px at 44% 22%, #d9d2ff 50%, transparent 52%),
-    radial-gradient(1.2px 1.2px at 57% 6%, #fff 50%, transparent 52%),
-    radial-gradient(1px 1px at 68% 31%, #cfe9ff 50%, transparent 52%),
-    radial-gradient(1.5px 1.5px at 82% 14%, #fff 50%, transparent 52%),
-    radial-gradient(1px 1px at 93% 40%, #d9d2ff 50%, transparent 52%),
-    radial-gradient(1px 1px at 6% 58%, #fff 50%, transparent 52%),
-    radial-gradient(1.3px 1.3px at 24% 71%, #cfe9ff 50%, transparent 52%),
-    radial-gradient(1px 1px at 39% 52%, #fff 50%, transparent 52%),
-    radial-gradient(1.2px 1.2px at 61% 64%, #d9d2ff 50%, transparent 52%),
-    radial-gradient(1px 1px at 77% 79%, #fff 50%, transparent 52%),
-    radial-gradient(1.4px 1.4px at 90% 68%, #cfe9ff 50%, transparent 52%),
-    radial-gradient(1px 1px at 14% 90%, #fff 50%, transparent 52%),
-    radial-gradient(1.1px 1.1px at 52% 88%, #fff 50%, transparent 52%);
-}
-
-.glass-chip {
-  border-radius: 16px;
-  padding: 12px 16px;
-  background: linear-gradient(140deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.04));
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.17), 0 24px 46px -18px rgb(0 0 0 / 0.75);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-}
-
-.text-shine {
-  background: linear-gradient(92deg, #7ddbe8 0%, #b6a8ff 60%, #ffb39a 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-/* The form on a sign-in page sits on a glass card. */
-.auth-card {
-  background: var(--card-fill);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
+.label-plate {
+  background: #fef6e2;
+  color: #231813;
+  box-shadow: 0 18px 40px -16px rgb(0 0 0 / 0.6), inset 0 0 0 6px #fef6e2, inset 0 0 0 8px #c52c2a;
 }
 
 :focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: 2px;
+}
+
+.binding :focus-visible,
+.cover :focus-visible {
+  outline-color: var(--thread);
 }
 
 /* Inputs show a soft ring instead of the outline. */
@@ -452,7 +447,12 @@ textarea:focus-visible {
   box-shadow: 0 0 0 3px var(--ring);
 }
 
-/* Thin scrollbars in the theme's colours, so a scrolling panel does not show a bright system bar. */
+input,
+textarea {
+  caret-color: var(--brand);
+}
+
+/* Thin scrollbars in the theme's colours. */
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--line-strong) transparent;
@@ -464,7 +464,7 @@ textarea:focus-visible {
 }
 
 .skeleton {
-  border-radius: 6px;
+  border-radius: 3px;
   background: linear-gradient(90deg, var(--surface-2) 0%, var(--surface-3) 40%, var(--surface-2) 80%);
   background-size: 800px 100%;
   animation: shimmer 1.4s linear infinite;
@@ -472,12 +472,12 @@ textarea:focus-visible {
 
 /* Movement only, never opacity: if a paused tab never runs the animation, content is still fully visible. */
 @keyframes rise {
-  from { transform: translateY(4px); }
+  from { transform: translateY(6px); }
   to { transform: none; }
 }
 
 .rise {
-  animation: rise 0.25s ease-out both;
+  animation: rise 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

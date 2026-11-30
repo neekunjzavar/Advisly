@@ -129,6 +129,8 @@ const CLASSES = ["equity", "debt", "alternatives", "cash"];
 
 export function ImpactPanel({ impact }: { impact: Impact | null | undefined }) {
   if (!impact) return <p className="text-sm text-ink-3">The estimate appears once the recommendation has at least one trade.</p>;
+  // An empty estimate is a version published without one, not a portfolio of zeros.
+  if (!impact.before) return <p className="text-sm text-ink-3">No estimate was recorded with this version.</p>;
   const problems = [...(impact.suitability_problems ?? []), ...(impact.holdings_problems ?? [])];
   return (
     <div className="space-y-3">

@@ -150,7 +150,7 @@ export function ClientPortfolio({ detail, staff }: { detail: ClientDetail; staff
       )}
 
       {detail.proposals.length > 0 && (
-        <Card title="Proposals" icon={FileCheck2}>
+        <Card title="Proposals" icon={FileCheck2} href={staff ? undefined : "/portal/advice/"}>
           <ul className="divide-y divide-line">
             {detail.proposals.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
@@ -166,7 +166,7 @@ export function ClientPortfolio({ detail, staff }: { detail: ClientDetail; staff
       )}
 
       {v.positions.length > 0 && (
-        <Card title="Holdings" icon={Layers} description={`${count(v.positions.length, "position")} · cash ${rupees(v.cash)}`}
+        <Card title="Holdings" icon={Layers} description={`${count(v.positions.length, "position")} · cash ${rupees(v.cash)}`} href={`${holdings}#holdings`}
           action={<Link prefetch={false} href={holdings} className="text-[13px] font-medium text-brand hover:underline">Manage</Link>}>
           <Table head={["Instrument", "Class", "Value", "Weight", "Gain"]} align={["left", "left", "right", "right", "right"]}>
             {v.positions.map((p) => (

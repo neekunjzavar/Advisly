@@ -1,13 +1,13 @@
 // Shared building blocks for every screen. Styled from the theme so light and dark both work.
 import { Ionicons } from "@expo/vector-icons";
-import { useState, type ComponentProps, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ComponentRef, type ReactNode, type RefObject } from "react";
 import {
   ActivityIndicator, Animated, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput,
   View, type TextInputProps, type ViewStyle,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Armillary, Lights, useCountUp, useGrow, useNeedle, usePress, useRise } from "./motion";
-import { useTheme } from "./theme";
+import { Ledger, Ruling, useGrow, usePress, useRise } from "./motion";
+import { DISPLAY, useTheme } from "./theme";
 
 export type IconName = ComponentProps<typeof Ionicons>["name"];
 
@@ -26,21 +26,49 @@ export const titleCase = (s: string) => {
   return t.charAt(0).toUpperCase() + t.slice(1);
 };
 
-/** A scrolling page with safe-area padding, keyboard avoidance and optional pull-to-refresh. */
-export function Screen({ children, refreshing, onRefresh, edges = ["top"] }: {
-  children: ReactNode; refreshing?: boolean; onRefresh?: () => void; edges?: ("top" | "bottom")[];
+/** A rendered View, for measuring or scrolling to it. */
+export type ViewHandle = ComponentRef<typeof View>;
+
+/**
+ * A scrolling page with safe-area padding, keyboard avoidance and optional pull-to-refresh. With `anchor`, the page opens
+ * scrolled to that section. Cards above it can still grow as they load, so the page keeps aiming at the section for a
+ * moment after the first jump, and stops as soon as the person touches it.
+ */
+export function Screen({ children, refreshing, onRefresh, edges = ["top"], anchor }: {
+  children: ReactNode; refreshing?: boolean; onRefresh?: () => void; edges?: ("top" | "bottom")[]; anchor?: RefObject<ViewHandle | null>;
 }) {
   const { c } = useTheme();
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const content = useRef<ViewHandle>(null);
+  const following = useRef(false);
+  // A screen often renders a loading page first and gains its anchor with the data, so start following when it appears.
+  useLayoutEffect(() => { if (anchor) following.current = true; }, [!!anchor]); // eslint-disable-line react-hooks/exhaustive-deps
+  const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (settle.current) clearTimeout(settle.current); }, []);
+  const aim = () => {
+    const target = anchor?.current;
+    if (!following.current || !target || !content.current) return;
+    target.measureLayout(content.current, (_x, y) => {
+      if (!following.current) return;
+      scroller.current?.scrollTo({ y: Math.max(0, y - 8), animated: false });
+      settle.current ??= setTimeout(() => { following.current = false; }, 1500);
+    }, () => undefined);
+  };
+  const stop = anchor ? () => { following.current = false; } : undefined;
   return (
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: c.bg, overflow: "hidden" }}>
-      <Lights />
+      <Ruling />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView
+          ref={scroller}
+          onScrollBeginDrag={stop}
+          onTouchStart={stop}
+          onContentSizeChange={aim}
           contentContainerStyle={styles.page}
           keyboardShouldPersistTaps="handled"
           refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={c.brand} /> : undefined}
         >
-          {children}
+          <View ref={content} collapsable={false}>{children}</View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -53,11 +81,8 @@ export function H1({ children, sub }: { children: ReactNode; sub?: ReactNode }) 
   return (
     <View style={{ marginBottom: 16 }}>
       <Text accessibilityRole="header" style={[styles.h1, { color: c.ink }]}>{children}</Text>
-      <Animated.View style={{ flexDirection: "row", marginTop: 8, alignSelf: "flex-start", transformOrigin: "left", transform: [{ scaleX: grow }] }}>
-        <View style={{ width: 28, height: 3, borderTopLeftRadius: 2, borderBottomLeftRadius: 2, backgroundColor: c.brand }} />
-        <View style={{ width: 16, height: 3, borderTopRightRadius: 2, borderBottomRightRadius: 2, backgroundColor: c.accent }} />
-      </Animated.View>
-      {!!sub && <Text style={{ color: c.ink2, marginTop: 8, fontSize: 15, lineHeight: 21 }}>{sub}</Text>}
+      <Animated.View style={{ marginTop: 8, height: 6, borderTopWidth: 2, borderBottomWidth: 1, borderColor: c.rule, transformOrigin: "left", transform: [{ scaleX: grow }] }} />
+      {!!sub && <Text style={{ color: c.ink2, marginTop: 10, fontSize: 15, lineHeight: 21 }}>{sub}</Text>}
     </View>
   );
 }
@@ -67,29 +92,40 @@ export function Body({ children, muted, small, style }: { children: ReactNode; m
   return <Text style={[{ color: muted ? c.ink3 : c.ink2, fontSize: small ? 13 : 15, lineHeight: small ? 18 : 21 }, style]}>{children}</Text>;
 }
 
-export function Card({ title, icon, sub, right, children, tone, style }: {
+export function Card({ title, icon, sub, right, children, tone, style, onTitlePress, titleHint }: {
   title?: string; icon?: IconName; sub?: string; right?: ReactNode; children?: ReactNode; tone?: "brand" | "critical" | "good"; style?: ViewStyle;
+  /** Makes the title a link to the screen where this card's content lives. */
+  onTitlePress?: () => void; titleHint?: string;
 }) {
   const { c } = useTheme();
   const border = tone === "brand" ? c.brandLine : tone === "critical" ? c.critical : tone === "good" ? c.good : c.line;
   const rise = useRise();
-  return (
-    <Animated.View style={[styles.card, { backgroundColor: c.surface, borderColor: border, boxShadow: `0 10px 24px ${c.shadow}` }, style, rise]}>
-      {/* A short lit edge along the top, so the card reads as raised. */}
-      <View pointerEvents="none" style={{ position: "absolute", top: -1, left: 18, width: 64, height: 2, borderRadius: 1, backgroundColor: tone === "critical" ? c.critical : c.brand, opacity: 0.7 }} />
-      {(title || right) && (
-        <View style={styles.cardHead}>
-          <View style={{ flexDirection: "row", alignItems: "flex-start", flex: 1, gap: 10 }}>
-            {icon && (
-              <View style={[styles.iconTile, { backgroundColor: c.brandSoft, borderWidth: 1, borderColor: c.brandLine }]}>
-                <Ionicons name={icon} size={16} color={c.brand} />
-              </View>
-            )}
-            <View style={{ flex: 1 }}>
-              {!!title && <Text accessibilityRole="header" style={[styles.h2, { color: c.ink }]}>{title}</Text>}
-              {!!sub && <Text style={{ color: c.ink3, fontSize: 13, marginTop: 2, lineHeight: 18 }}>{sub}</Text>}
-            </View>
+  const heading = (
+    <>
+      {icon && <Ionicons name={icon} size={18} color={c.mark} style={{ marginTop: 1 }} />}
+      <View style={{ flex: 1 }}>
+        {!!title && (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
+            <Text accessibilityRole="header" style={[styles.h2, { color: c.ink, flexShrink: 1 }]}>{title}</Text>
+            {onTitlePress && <Ionicons name="chevron-forward" size={16} color={c.ink3} />}
           </View>
+        )}
+        {!!sub && <Text style={{ color: c.ink3, fontSize: 13, marginTop: 2, lineHeight: 18 }}>{sub}</Text>}
+      </View>
+    </>
+  );
+  return (
+    <Animated.View style={[styles.card, { backgroundColor: c.surface, borderColor: border, boxShadow: `0 1px 0 ${c.shadow}, 0 8px 18px -10px ${c.shadow}` }, style, rise]}>
+      {(title || right) && (
+        <View style={[styles.cardHead, { borderBottomColor: c.line }]}>
+          {onTitlePress ? (
+            <Pressable onPress={onTitlePress} accessibilityRole="link" accessibilityLabel={title} accessibilityHint={titleHint} hitSlop={6}
+              style={({ pressed }) => ({ flexDirection: "row", alignItems: "flex-start", flex: 1, gap: 9, minHeight: 44, opacity: pressed ? 0.6 : 1 })}>
+              {heading}
+            </Pressable>
+          ) : (
+            <View style={{ flexDirection: "row", alignItems: "flex-start", flex: 1, gap: 9 }}>{heading}</View>
+          )}
           {right}
         </View>
       )}
@@ -104,8 +140,8 @@ export function Button({ label, onPress, busy, disabled, variant = "primary", ic
   label: string; onPress: () => void; busy?: boolean; disabled?: boolean; variant?: Variant; icon?: IconName; style?: ViewStyle;
 }) {
   const { c } = useTheme();
-  const bg = { primary: c.brand, secondary: c.surface, ghost: "transparent", danger: c.criticalFill }[variant];
-  const fg = { primary: c.brandInk, secondary: c.ink, ghost: c.ink2, danger: "#ffffff" }[variant];
+  const bg = { primary: c.press, secondary: c.surface, ghost: "transparent", danger: c.criticalFill }[variant];
+  const fg = { primary: c.pressInk, secondary: c.ink, ghost: c.ink2, danger: c.criticalFillInk }[variant];
   const off = disabled || busy;
   const press = usePress();
   // Spacing and sizing belong to the wrapper that scales; everything else styles the button itself.
@@ -124,14 +160,12 @@ export function Button({ label, onPress, busy, disabled, variant = "primary", ic
       style={({ pressed }) => [
         styles.button,
         { backgroundColor: bg, borderColor: variant === "secondary" ? c.lineStrong : "transparent", borderWidth: variant === "secondary" ? 1 : 0 },
-        variant === "primary" && !off && { boxShadow: `0 8px 20px ${c.brand}55` },
+        variant === "primary" && !off && { boxShadow: `0 1px 0 ${c.shadow}` },
         pressed && { opacity: 0.9 },
         off && { opacity: 0.55 },
         own,
       ]}
     >
-      {/* A lighter upper half gives the primary button a sheen without a gradient library. */}
-      {variant === "primary" && <View pointerEvents="none" style={styles.sheen} />}
       {busy ? <ActivityIndicator color={fg} /> : (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           {icon && <Ionicons name={icon} size={18} color={fg} />}
@@ -158,7 +192,7 @@ export function Field({ label, error, hint, secure, style, ...input }: TextInput
   const [shown, setShown] = useState(false);
   return (
     <View style={{ marginBottom: 14 }}>
-      <Text style={{ color: c.ink, fontWeight: "600", marginBottom: 6, fontSize: 14 }}>{label}</Text>
+      <Text style={{ color: c.ink2, fontWeight: "600", marginBottom: 6, fontSize: 14 }}>{label}</Text>
       <View>
         <TextInput
           accessibilityLabel={label}
@@ -166,7 +200,7 @@ export function Field({ label, error, hint, secure, style, ...input }: TextInput
           placeholderTextColor={c.ink3}
           secureTextEntry={secure && !shown}
           {...input}
-          style={[styles.input, { borderColor: error ? c.critical : c.lineStrong, color: c.ink, backgroundColor: c.surface2 }, secure && { paddingRight: 44 }, style]}
+          style={[styles.input, { borderColor: error ? c.critical : c.lineStrong, color: c.ink, backgroundColor: c.surface }, secure && { paddingRight: 44 }, style]}
         />
         {secure && (
           <Pressable accessibilityRole="button" accessibilityLabel={shown ? "Hide password" : "Show password"} onPress={() => setShown(!shown)}
@@ -187,8 +221,8 @@ export function Checkbox({ checked, onChange, children, error }: { checked: bool
     <View style={{ marginBottom: 14 }}>
       <Pressable accessibilityRole="checkbox" accessibilityState={{ checked }} onPress={() => onChange(!checked)}
         style={[styles.checkRow, { backgroundColor: c.surface2, borderColor: error ? c.critical : "transparent" }]}>
-        <View style={[styles.checkBox, { borderColor: checked ? c.brand : c.lineStrong, backgroundColor: checked ? c.brand : c.surface }]}>
-          {checked && <Ionicons name="checkmark" size={14} color={c.brandInk} />}
+        <View style={[styles.checkBox, { borderColor: checked ? c.press : c.lineStrong, backgroundColor: checked ? c.press : c.surface }]}>
+          {checked && <Ionicons name="checkmark" size={14} color={c.pressInk} />}
         </View>
         <View style={{ flex: 1 }}>{children}</View>
       </Pressable>
@@ -204,13 +238,16 @@ export function Badge({ tone = "neutral", label }: { tone?: Tone; label: string 
   const map: Record<Tone, [string, string, IconName | null]> = {
     good: [c.goodSoft, c.good, "checkmark-circle"], warning: [c.warningSoft, c.warning, "time-outline"],
     serious: [c.seriousSoft, c.serious, "warning-outline"], critical: [c.criticalSoft, c.critical, "shield-outline"],
-    neutral: [c.surface2, c.ink2, null], info: [c.brandSoft, c.brand, null],
+    neutral: ["transparent", c.ink2, null], info: [c.brandSoft, c.brand, null],
   };
   const [bg, fg, icon] = map[tone];
+  // A rubber stamp: square, ruled twice in its own ink.
   return (
-    <View style={[styles.badge, { backgroundColor: bg }]}>
-      {icon && <Ionicons name={icon} size={13} color={fg} />}
-      <Text style={{ color: fg, fontSize: 12, fontWeight: "600" }}>{label}</Text>
+    <View style={[styles.badge, { borderColor: fg }]}>
+      <View style={[styles.badgeInner, { backgroundColor: bg, borderColor: fg }]}>
+        {icon && <Ionicons name={icon} size={12} color={fg} />}
+        <Text style={{ color: fg, fontSize: 12, fontWeight: "700", letterSpacing: 0.2 }}>{label}</Text>
+      </View>
     </View>
   );
 }
@@ -232,7 +269,7 @@ export function StatusBadge({ status }: { status: string }) {
 export function ErrorNote({ message }: { message: string }) {
   const { c } = useTheme();
   return (
-    <View accessibilityRole="alert" style={[styles.note, { backgroundColor: c.criticalSoft }]}>
+    <View accessibilityRole="alert" style={[styles.note, { backgroundColor: c.criticalSoft, borderColor: c.critical + "55" }]}>
       <Ionicons name="alert-circle-outline" size={18} color={c.critical} />
       <Text style={{ color: c.critical, flex: 1, fontSize: 14, lineHeight: 20 }}>{message}</Text>
     </View>
@@ -243,7 +280,7 @@ export function Notice({ children, tone = "info", icon = "checkmark-circle-outli
   const { c } = useTheme();
   const [bg, fg] = tone === "good" ? [c.goodSoft, c.good] : tone === "warning" ? [c.warningSoft, c.warning] : [c.brandSoft, c.brand];
   return (
-    <View accessibilityRole="summary" style={[styles.note, { backgroundColor: bg }]}>
+    <View accessibilityRole="summary" style={[styles.note, { backgroundColor: bg, borderColor: fg + "44" }]}>
       <Ionicons name={icon} size={18} color={fg} />
       <Text style={{ color: fg, flex: 1, fontSize: 14, lineHeight: 20 }}>{children}</Text>
     </View>
@@ -254,7 +291,7 @@ export function Loading({ label = "Loading" }: { label?: string }) {
   const { c } = useTheme();
   return (
     <View accessibilityRole="progressbar" accessibilityLabel={label} style={{ paddingVertical: 48, alignItems: "center", gap: 10 }}>
-      <Armillary size={92} />
+      <Ledger size={96} looping />
       <Text style={{ color: c.ink3 }}>{label}</Text>
     </View>
   );
@@ -264,7 +301,7 @@ export function Empty({ icon = "file-tray-outline", children }: { icon?: IconNam
   const { c } = useTheme();
   return (
     <View style={{ alignItems: "center", paddingVertical: 20, gap: 8 }}>
-      <View style={[styles.emptyIcon, { backgroundColor: c.brandSoft, borderWidth: 1, borderColor: c.brandLine }]}><Ionicons name={icon} size={20} color={c.brand} /></View>
+      <View style={[styles.emptyIcon, { borderWidth: 1, borderStyle: "dashed", borderColor: c.lineStrong }]}><Ionicons name={icon} size={20} color={c.ink3} /></View>
       <Text style={{ color: c.ink3, textAlign: "center", lineHeight: 20 }}>{children}</Text>
     </View>
   );
@@ -285,24 +322,35 @@ export function Rows({ items }: { items: [string, ReactNode][] }) {
   );
 }
 
-/** A headline number. With onPress it opens the screen behind the number. */
+// Headline figures on one ledger sheet: the sheet shows through hairline gaps as ruled column and row lines.
+const InSheet = createContext(false);
+
+export function StatSheet({ children, style }: { children: ReactNode; style?: ViewStyle }) {
+  const { c } = useTheme();
+  return (
+    <View style={[{ flexDirection: "row", flexWrap: "wrap", gap: 1, backgroundColor: c.line, borderWidth: 1, borderColor: c.line, borderRadius: 6,
+      overflow: "hidden", boxShadow: `0 1px 0 ${c.shadow}` }, style]}>
+      <InSheet.Provider value>{children}</InSheet.Provider>
+    </View>
+  );
+}
+
+/** A headline number. With onPress it opens the screen behind the number. Inside a StatSheet it drops its own frame. */
 export function Stat({ label, value, hint, icon, attention, onPress }: { label: string; value: string; hint?: string; icon?: IconName; attention?: boolean; onPress?: () => void }) {
   const { c } = useTheme();
   const rise = useRise(true);
-  const shown = useCountUp(value);
+  const inSheet = useContext(InSheet);
   const card = (
-    <Animated.View accessibilityLabel={`${label}: ${value}`} style={[styles.stat, { backgroundColor: c.surface, borderColor: attention ? c.serious + "66" : c.line, boxShadow: `0 10px 22px ${c.shadow}` }, rise]}>
-      {/* A glow in the corner behind the icon. */}
-      <View pointerEvents="none" style={{ position: "absolute", top: -46, right: -46, width: 120, height: 120, borderRadius: 60, backgroundColor: attention ? c.serious : c.brand, opacity: 0.1 }} />
+    <Animated.View accessibilityLabel={`${label}: ${value}`} style={[styles.stat, { backgroundColor: c.surface, borderColor: attention ? c.serious + "88" : c.line, boxShadow: `0 1px 0 ${c.shadow}` },
+      inSheet && { borderWidth: 0, borderRadius: 0, boxShadow: "none" }, rise]}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
         <Text style={{ color: c.ink2, fontSize: 13, fontWeight: "500", flex: 1 }}>{label}</Text>
         {icon && (
-          <View style={[styles.iconTile, { width: 28, height: 28, backgroundColor: attention ? c.seriousSoft : c.brandSoft }]}>
-            <Ionicons name={icon} size={15} color={attention ? c.serious : c.brand} />
-          </View>
+          <Ionicons name={icon} size={16} color={attention ? c.serious : c.mark} />
         )}
       </View>
-      <Text style={{ color: attention ? c.serious : c.ink, fontSize: 26, fontWeight: "700", marginTop: 6, fontVariant: ["tabular-nums"] }}>{shown}</Text>
+      <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: c.line, marginTop: 8 }} />
+      <Text style={{ color: attention ? c.serious : c.ink, fontSize: 30, lineHeight: 38, marginTop: 6, fontFamily: DISPLAY }}>{value}</Text>
       {!!hint && <Text style={{ color: c.ink3, fontSize: 12, marginTop: 4 }}>{hint}</Text>}
     </Animated.View>
   );
@@ -319,7 +367,7 @@ export function Steps({ steps, current }: { steps: string[]; current: number }) 
     <View accessibilityLabel={`Step ${current + 1} of ${steps.length}: ${steps[current] ?? ""}`} style={{ marginBottom: 16 }}>
       <View style={{ flexDirection: "row", gap: 4 }}>
         {steps.map((s, i) => (
-          <View key={s} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i < current ? c.brand : i === current ? c.brandLine : c.surface3 }} />
+          <View key={s} style={{ flex: 1, height: 4, borderRadius: 1, backgroundColor: i < current ? c.press : i === current ? c.rule : c.surface3 }} />
         ))}
       </View>
       <Text style={{ color: c.ink3, fontSize: 12, marginTop: 6 }}>Step {Math.min(current + 1, steps.length)} of {steps.length} · {steps[current] ?? "Done"}</Text>
@@ -386,48 +434,45 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
   return (
     <View accessibilityRole="tablist" style={[styles.segment, { backgroundColor: c.surface2, borderColor: c.line }]}>
       {options.map((o) => (
-        <Pressable key={o.value} accessibilityRole="tab" accessibilityState={{ selected: value === o.value }} onPress={() => onChange(o.value)}
-          style={[styles.segmentItem, value === o.value && { backgroundColor: c.surface, boxShadow: `0 3px 10px ${c.shadow}` }]}>
-          <Text style={{ color: value === o.value ? c.brand : c.ink3, fontWeight: "600", fontSize: 13 }}>{o.label}</Text>
+        <Pressable key={o.value} accessibilityRole="tab" accessibilityLabel={o.label} accessibilityState={{ selected: value === o.value }} onPress={() => onChange(o.value)}
+          style={[styles.segmentItem, value === o.value && { backgroundColor: c.surface, borderColor: c.lineStrong, borderWidth: 1 }]}>
+          <Text style={{ color: value === o.value ? c.ink : c.ink3, fontWeight: value === o.value ? "700" : "600", fontSize: 13 }}>{o.label}</Text>
         </Pressable>
       ))}
     </View>
   );
 }
 
+/** The Advisly mark: a red cloth label plate, stitched down one edge, carrying the initial in the display face. */
 export function Logo({ size = 40 }: { size?: number }) {
   const { c } = useTheme();
-  const needle = useNeedle();
   return (
-    <View accessibilityLabel="Advisly" style={{ width: size, height: size, borderRadius: size * 0.28, backgroundColor: c.brand, alignItems: "center", justifyContent: "center", overflow: "hidden", boxShadow: `0 8px 20px ${c.brand}55` }}>
-      {/* A second colour in one corner stands in for a gradient. */}
-      <View pointerEvents="none" style={{ position: "absolute", right: -size * 0.35, bottom: -size * 0.35, width: size, height: size, borderRadius: size, backgroundColor: c.accent, opacity: 0.75 }} />
-      <Animated.View style={{ transform: [{ rotate: needle }] }}>
-        <Ionicons name="compass-outline" size={size * 0.62} color={c.brandInk} />
-      </Animated.View>
+    <View accessibilityLabel="Advisly" style={{ width: size, height: size, borderRadius: size * 0.1, backgroundColor: c.cloth, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+      <View pointerEvents="none" style={{ position: "absolute", left: size * 0.15, top: size * 0.12, bottom: size * 0.12, width: 0, borderLeftWidth: 1.5, borderStyle: "dashed", borderColor: c.thread }} />
+      <Text style={{ fontFamily: DISPLAY, color: c.clothInk, fontSize: size * 0.62, lineHeight: size * 0.86, marginLeft: size * 0.1 }}>A</Text>
     </View>
   );
 }
 
 export const styles = StyleSheet.create({
   page: { padding: 16, paddingBottom: 48 },
-  h1: { fontSize: 26, fontWeight: "700", letterSpacing: -0.4 },
+  h1: { fontSize: 30, lineHeight: 36, fontFamily: DISPLAY },
   h2: { fontSize: 16, fontWeight: "700" },
-  card: { borderWidth: 1, borderRadius: 16, padding: 16, marginBottom: 14 },
-  cardHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 10, marginBottom: 12 },
+  card: { borderWidth: 1, borderRadius: 6, padding: 16, marginBottom: 14 },
+  cardHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 10, marginBottom: 12, paddingBottom: 10, borderBottomWidth: StyleSheet.hairlineWidth },
   iconTile: { width: 30, height: 30, borderRadius: 8, alignItems: "center", justifyContent: "center" },
-  button: { minHeight: 48, borderRadius: 12, alignItems: "center", justifyContent: "center", paddingHorizontal: 16, overflow: "hidden" },
-  sheen: { position: "absolute", top: 0, left: 0, right: 0, height: "52%", backgroundColor: "#ffffff", opacity: 0.14 },
+  button: { minHeight: 48, borderRadius: 6, alignItems: "center", justifyContent: "center", paddingHorizontal: 16, overflow: "hidden" },
   buttonText: { fontSize: 16, fontWeight: "600" },
-  input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 12, fontSize: 16, minHeight: 48 },
+  input: { borderWidth: 1, borderRadius: 6, paddingHorizontal: 12, paddingVertical: 12, fontSize: 16, minHeight: 48 },
   eye: { position: "absolute", right: 12, top: 0, bottom: 0, justifyContent: "center" },
-  checkRow: { flexDirection: "row", gap: 12, padding: 12, borderRadius: 10, borderWidth: 1, alignItems: "flex-start" },
-  checkBox: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, alignItems: "center", justifyContent: "center", marginTop: 1 },
-  badge: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, alignSelf: "flex-start" },
-  note: { flexDirection: "row", gap: 8, alignItems: "flex-start", padding: 12, borderRadius: 10, marginBottom: 12 },
+  checkRow: { flexDirection: "row", gap: 12, padding: 12, borderRadius: 6, borderWidth: 1, alignItems: "flex-start" },
+  checkBox: { width: 22, height: 22, borderRadius: 3, borderWidth: 2, alignItems: "center", justifyContent: "center", marginTop: 1 },
+  badge: { alignSelf: "flex-start", borderWidth: 1, borderRadius: 2, padding: 1.5, opacity: 0.95 },
+  badgeInner: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 6, paddingVertical: 2, borderWidth: 1.5, borderRadius: 1 },
+  note: { flexDirection: "row", gap: 8, alignItems: "flex-start", padding: 12, borderRadius: 6, borderWidth: 1, marginBottom: 12 },
   emptyIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   kv: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", paddingVertical: 9 },
-  stat: { flex: 1, borderWidth: 1, borderRadius: 16, padding: 14, minWidth: 150, overflow: "hidden" },
-  segment: { flexDirection: "row", borderRadius: 10, borderWidth: 1, padding: 3, marginBottom: 14 },
-  segmentItem: { flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: 8 },
+  stat: { flex: 1, borderWidth: 1, borderRadius: 6, padding: 14, minWidth: 150, overflow: "hidden" },
+  segment: { flexDirection: "row", borderRadius: 6, borderWidth: 1, padding: 3, marginBottom: 14 },
+  segmentItem: { flex: 1, alignItems: "center", paddingVertical: 9, borderRadius: 4, minHeight: 48, justifyContent: "center" },
 });

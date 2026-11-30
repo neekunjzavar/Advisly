@@ -6,7 +6,7 @@ import { api } from "../api";
 import { useLoad } from "../session";
 import { useTheme } from "../theme";
 import type { Proposal } from "../types";
-import { Badge, Body, Button, Card, Empty, ErrorNote, Field, H1, inr, Loading, Notice, Screen, Stat, StatusBadge, titleCase } from "../ui";
+import { Badge, Body, Button, Card, Empty, ErrorNote, Field, H1, inr, Loading, Notice, Screen, Stat, StatSheet, StatusBadge, titleCase } from "../ui";
 
 export const dateTime = (iso: string | null | undefined) =>
   iso ? new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "";
@@ -119,11 +119,11 @@ function TaxResult({ f, onDismissed, onOpen, onClient }: {
       )}
       {f.outcome === "suggestion" && (
         <>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 10 }}>
+          <StatSheet style={{ marginTop: 10 }}>
             <Stat label="Capital-gains tax now" value={inr(f.tax_before ?? 0)} />
             <Stat label="After booking the losses" value={inr(f.tax_after ?? 0)} />
             <Stat label="Estimated net saving" value={inr(f.estimated_saving ?? 0)} />
-          </View>
+          </StatSheet>
           <Body muted small style={{ marginTop: 8 }}>
             Estimates from today&apos;s simulated prices and the gains on file, including {f.includes}. Each sale is paired with a buy of a similar
             fund, so the allocation stays where it is. You can change every trade in the draft.
@@ -241,11 +241,11 @@ export function FirmTaxScreen({ onOpenProposal }: { onOpenProposal: (id: string)
       <Button label="Scan all clients" icon="trending-down-outline" busy={busy} onPress={scan} style={{ marginBottom: 14 }} />
       {!!note && <Notice>{note}</Notice>}
       {!!error && <ErrorNote message={error} />}
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: 14 }}>
+      <StatSheet style={{ marginBottom: 14 }}>
         <Stat icon="wallet-outline" label="Estimated saving identified" value={inr(saving)} hint="Based on realised gains on file" />
         <Stat icon="pie-chart-outline" label="Equity short / long-term rate" value="20% / 12.5%" hint="Long-term exempt up to ₹1.25 lakh a year" />
         <Stat icon="calendar-outline" label="Loss carry-forward" value="8 years" hint="If the return is filed on time" />
-      </View>
+      </StatSheet>
       <Card title="Harvest proposals" icon="trending-down-outline">
         {!data ? <Loading /> : harvests.length === 0 ? <Empty icon="trending-down-outline">Run a scan to find opportunities.</Empty> : harvests.map((p) => (
           <ListRow key={p.id} title={p.client_name} onPress={() => onOpenProposal(p.id)} right={<StatusBadge status={p.status} />}

@@ -167,7 +167,8 @@ class WebFiles(StaticFiles):
 
     async def get_response(self, path, scope):  # noqa: ANN001
         response = await super().get_response(path, scope)
-        if path.startswith("_next/static/"):
+        # StaticFiles hands over an OS path, so on Windows (the tunnel host) the separators are backslashes.
+        if path.replace("\\", "/").startswith("_next/static/"):
             response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
         else:
             response.headers["Cache-Control"] = "no-cache"

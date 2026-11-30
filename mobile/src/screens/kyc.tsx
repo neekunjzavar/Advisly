@@ -214,7 +214,7 @@ function DigiLocker({ id, onState }: { id: string; onState: (s: KycState) => voi
     }
   };
   return (
-    <View style={{ borderWidth: 1, borderColor: c.line, borderRadius: 12, overflow: "hidden" }}>
+    <View style={{ borderWidth: 1, borderColor: c.line, borderRadius: 6, overflow: "hidden" }}>
       <View style={{ backgroundColor: "#1f3a93", padding: 14, flexDirection: "row", gap: 8, alignItems: "center" }}>
         <Ionicons name="library-outline" size={20} color="#fff" />
         <Text style={{ color: "#fff", fontWeight: "700" }}>DigiLocker <Text style={{ fontWeight: "400", opacity: 0.8 }}>· sandbox</Text></Text>
@@ -423,7 +423,7 @@ function VideoCheck({ id, session, onState }: { id: string; session: Session; on
 
   return (
     <>
-      <View style={{ backgroundColor: c.surface2, borderRadius: 12, padding: 14, marginBottom: 12, alignItems: "center" }}>
+      <View style={{ backgroundColor: c.surface2, borderRadius: 6, padding: 14, marginBottom: 12, alignItems: "center" }}>
         <Text style={{ color: c.ink3, fontSize: 12 }}>Read out your code</Text>
         <Text style={{ color: c.ink, fontSize: 30, fontWeight: "700", letterSpacing: 8, marginTop: 4 }}>{session.ipv_code}</Text>
       </View>

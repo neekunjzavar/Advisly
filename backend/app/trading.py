@@ -41,9 +41,12 @@ def size(ins: Instrument, side: str, *, amount: float | None = None, quantity: f
         qty = quantity if held is None else min(quantity, held)
         return round(qty, 6), round(qty * price, 2)
     qty = (amount or 0.0) / price
-    if side == "sell" and held is not None and qty > held:
-        qty = held
-        return round(qty, 6), round(qty * price, 2)
+    step = 10 ** -FUND_UNIT_DECIMALS
+    # A redemption that comes to the whole holding (give or take rounding) redeems exactly what is held.
+    if side == "sell" and held is not None and qty > held - step:
+        return round(held, 6), round(held * price, 2)
+    if side == "sell":  # never round a redemption up past the units the amount covers
+        return round(math.floor(qty / step + 1e-6) * step, FUND_UNIT_DECIMALS), round(amount or 0.0, 2)
     return round(qty, FUND_UNIT_DECIMALS), round(amount or 0.0, 2)
 
 
