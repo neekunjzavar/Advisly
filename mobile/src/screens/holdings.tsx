@@ -11,6 +11,8 @@ import { useLoad, useSession } from "../session";
 import { useTheme } from "../theme";
 import { Badge, Body, Button, Card, Empty, ErrorNote, Field, H1, inr, Loading, Notice, Screen, titleCase, type ViewHandle } from "../ui";
 import { SHARE_KINDS, wholeShares } from "../legs";
+import { DateField } from "../datepicker";
+import { priceTime } from "../pricetime";
 import { parsePastDate, parseRupees, readableDate, rupeesReadback } from "../validation";
 
 interface Lot {
@@ -319,7 +321,7 @@ function priceLine(i: Listing) {
   if (i.price == null) return "Live price when you pick it";
   const at = i.price_at ? new Date(i.price_at) : null;
   const when = !at ? "" : i.source === "amfi" ? ` · ${at.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}`
-    : i.source === "nse" ? ` · ${at.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}` : "";
+    : i.source === "nse" ? ` · ${priceTime(at)}` : "";
   return `${PRICE_SOURCE[i.source] ?? i.source}${when}`;
 }
 
@@ -439,9 +441,9 @@ export function AddHoldingScreen() {
               error={submitted ? problems.amount || undefined : undefined}
               hint={!Number.isNaN(rupees) && amount ? `Reads as ${rupeesReadback(rupees)}` : "In rupees, for this one purchase"} />
           )}
-          <Field label="When you bought it" value={bought} onChangeText={setBought} keyboardType="numbers-and-punctuation" placeholder="DD/MM/YYYY"
-            maxLength={10} autoCorrect={false} error={submitted ? problems.bought || undefined : undefined}
-            hint={date.iso ? `Reads as ${readableDate(date.iso)}` : "The price on that day becomes your cost"} />
+          <DateField label="When you bought it" value={bought} onChange={setBought} fromYear={1990} toYear={new Date().getFullYear()} noFuture todayButton
+            placeholder="Choose the date you bought it" error={submitted ? problems.bought || undefined : undefined}
+            hint="The price on that day becomes your cost" />
           {!!error && <ErrorNote message={error} />}
           <Button label="Add this holding" icon="add" busy={busy} onPress={submit} />
         </Card>

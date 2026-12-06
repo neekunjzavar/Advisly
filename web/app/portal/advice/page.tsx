@@ -2,6 +2,7 @@
 import { Inbox, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { type MyAdvisor } from "@/components/adviser-requests";
 import { MessageThread, PageState, RecommendationBadge, RecommendationBody, type Recommendation } from "@/components/advisory";
 import { Button, Card, Empty, ErrorNote, Notice, PageHeader, inputClass } from "@/components/ui";
 import { api, useApi } from "@/lib/api";
@@ -79,6 +80,8 @@ function Respond({ rec, onDone }: { rec: Recommendation; onDone: (r: Recommendat
 
 export default function AdvicePage() {
   const { data, error, status, loading, setData } = useApi<Recommendation[]>("/me/advice", { live: true });
+  const { data: my } = useApi<MyAdvisor>("/me/advisor");
+  const adviser = my?.active?.adviser.name;
   const [selected, setSelected] = useState<string | null>(null);
   const [note, setNote] = useState("");
 
@@ -104,7 +107,8 @@ export default function AdvicePage() {
       <PageState loading={loading && !data} error={error} status={status}>
         {data?.length === 0 ? (
           <Card><Empty icon={Inbox} action={<Link prefetch={false} href="/portal/advisor/" className="text-sm font-medium text-brand hover:underline">My adviser</Link>}>
-            No advice yet. Once you have an adviser, their recommendations arrive here.
+            {adviser ? `No advice yet. When ${adviser} publishes a recommendation to you, it arrives here.`
+              : "No advice yet. Once you have an adviser, their recommendations arrive here."}
           </Empty></Card>
         ) : (
           <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">

@@ -186,7 +186,7 @@ export function PortfolioCheckScreen({ navigation }: NativeStackScreenProps<Advi
               <>
                 {f.drift && <View style={{ marginTop: 8 }}><DriftBands rows={f.drift.rows} /></View>}
                 {f.legs?.map((l, i) => <Row key={i} title={`${titleCase(l.side)} ${l.name}`} sub={`${orderText(l)} · ${l.reason}`} />)}
-                <Body small>{`Estimated tax ${inr(f.estimated_tax ?? 0)} (estimate, today's simulated prices)`}</Body>
+                <Body small>{`Estimated tax ${inr(f.estimated_tax ?? 0)} (estimate at today's prices)`}</Body>
                 {!!f.uncurable?.length && <Notice tone="warning">{f.summary}</Notice>}
                 <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
                   <Button label="Approve and draft" busy={busy === `a${f.client.id}`} style={{ flex: 1 }}
@@ -484,11 +484,12 @@ function Thread({ rec, onChange, canWrite }: { rec: Recommendation; onChange: (r
 // --- Adviser: draft, publish, revise -------------------------------------------------------------------
 
 interface DraftLeg { instrument_id: string; name: string; side: string; amount: string; quantity: string; unit: "shares" | "rupees"; price: number; reason: string }
-interface DraftForm { summary: string; rationale: string; risks: string; assumptions: string; legs: DraftLeg[] }
+interface DraftForm { summary: string; rationale: string; risks: string; assumptions: string; client_note: string; legs: DraftLeg[] }
 interface Listing { instrument_id: string | null; symbol: string | null; name: string; kind: string; price: number | null }
 
 function formOf(r: Recommendation): DraftForm {
   return { summary: r.summary === "Recommendation from your adviser" ? "" : r.summary, rationale: r.rationale, risks: r.risks, assumptions: r.assumptions,
+    client_note: r.client_note ?? "",
     legs: r.legs.map((l) => {
       const unit = isShareLeg(l) ? "shares" : "rupees";
       return { instrument_id: l.instrument_id, name: l.name, side: l.side, unit, reason: l.reason,
@@ -513,6 +514,7 @@ function DraftEditor({ rec, onSaved }: { rec: Recommendation; onSaved: (r: Recom
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [impact, setImpact] = useState<Impact | null>(null);
+  const [noteDrafted, setNoteDrafted] = useState(false);
   const [q, setQ] = useState("");
   const [found, setFound] = useState<Listing[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -545,7 +547,7 @@ function DraftEditor({ rec, onSaved }: { rec: Recommendation; onSaved: (r: Recom
   }, [q]);
 
   const set = <K extends keyof DraftForm>(k: K, v: DraftForm[K], s: string) => { setF((x) => ({ ...x, [k]: v })); setSection(s); };
-  const body = () => ({ summary: f.summary, rationale: f.rationale, risks: f.risks, assumptions: f.assumptions,
+  const body = () => ({ summary: f.summary, rationale: f.rationale, risks: f.risks, assumptions: f.assumptions, client_note: f.client_note,
     // Shares and ETFs: a whole number of shares. Funds: a rupee amount.
     legs: f.legs.filter((l) => (l.unit === "shares" ? wholeShares(l.quantity) > 0 : parseRupees(l.amount) > 0))
       .map((l) => (l.unit === "shares"
@@ -600,11 +602,23 @@ function DraftEditor({ rec, onSaved }: { rec: Recommendation; onSaved: (r: Recom
       <Field label="Rationale (required)" value={f.rationale} onChangeText={(v) => set("rationale", v, "rationale")} multiline maxLength={4000} autoFocus={section === "rationale"} />
       <Field label="Material risks" value={f.risks} onChangeText={(v) => set("risks", v, "risks")} multiline maxLength={4000} autoFocus={section === "risks"} />
       <Field label="Assumptions" value={f.assumptions} onChangeText={(v) => set("assumptions", v, "assumptions")} multiline maxLength={4000} autoFocus={section === "assumptions"} />
+      <Field label="Note in plain words (required)" value={f.client_note} multiline maxLength={4000} autoFocus={section === "note"}
+        onChangeText={(v) => { set("client_note", v, "note"); setNoteDrafted(false); }}
+        hint={noteDrafted ? "Drafted by the AI from the trades. Read it and correct anything before you publish: you are responsible for what the client reads."
+          : "The client reads this first. Write it, or have it drafted and read it."} />
+      <Button label={f.client_note.trim() ? "Draft the note again" : "Draft the note for me"} variant="secondary" icon="sparkles-outline"
+        busy={busy === "note"} disabled={!f.legs.length}
+        onPress={() => run("note", async () => {
+          await persist();
+          const r = await api<Recommendation>(`/recommendations/${rec.id}/note`, { method: "POST" });
+          set("client_note", r.client_note, "note");
+          setNoteDrafted(true);
+        })} />
       {!!error && <ErrorNote message={error} />}
       <View style={{ gap: 8, marginTop: 8 }}>
         <Button label="Estimate impact" variant="secondary" icon="calculator-outline" busy={busy === "impact"} disabled={!f.legs.length}
           onPress={() => run("impact", async () => { await persist(); setImpact(await api<Impact>(`/recommendations/${rec.id}/impact`)); })} />
-        <Button label="Publish to client" icon="send-outline" busy={busy === "publish"} disabled={!f.legs.length || f.rationale.trim().length < 20}
+        <Button label="Publish to client" icon="send-outline" busy={busy === "publish"} disabled={!f.legs.length || f.rationale.trim().length < 20 || !f.client_note.trim()}
           onPress={() => run("publish", async () => { await persist(); onSaved(await api<Recommendation>(`/recommendations/${rec.id}/publish`, { method: "POST" })); })} />
         <Body muted small>Publishing notifies the client. It places no trade.</Body>
       </View>
@@ -634,7 +648,7 @@ function PublishedView({ rec, onChange }: { rec: Recommendation; onChange: (r: R
 
 // --- Client: choosing an adviser, and my adviser -------------------------------------------------------
 
-interface MyAdvisor { active: Assignment | null; requests: Assignment[]; declined: Assignment[]; history: Assignment[]; will_see: string[] }
+export interface MyAdvisor { active: Assignment | null; requests: Assignment[]; declined: Assignment[]; history: Assignment[]; ever_asked: boolean; will_see: string[] }
 interface AdviserListing extends Adviser { my_request: { id: string; status: string } | null }
 
 const clientsLabel = (n: number) => (n === 0 ? "no clients yet" : n === 1 ? "1 client" : `${n} clients`);
@@ -769,7 +783,10 @@ export function MyAdviserScreen() {
   );
 }
 
-/** While a client is still setting up their account the tabs are hidden, so choosing an adviser happens here. */
+/**
+ * Clients choose their adviser after set-up. This shows on the set-up screen only when the agreement is waiting for an
+ * adviser to set the fee, because without one nobody can draft it.
+ */
 export function AdviserDuringSetup() {
   const { data, reload } = useLoad(() => api<MyAdvisor>("/me/advisor"));
   const { busy, note, fail, act } = useAct(reload);
@@ -782,7 +799,59 @@ export function AdviserDuringSetup() {
       {!!fail && <ErrorNote message={fail} />}
       {data.active ? (
         <Card title={`Your adviser: ${data.active.adviser.name}`} icon="person-circle-outline" sub={data.active.adviser.firm}>
-          <Body muted small>Once your account is set up, you can see and manage this under Adviser.</Body>
+          <Body muted small>They will set your fee and draft your agreement.</Body>
+        </Card>
+      ) : waiting ? (
+        <WaitingCard a={waiting} busy={busy === "cancel"}
+          onCancel={() => act("cancel", () => api(`/assignments/${waiting.id}/cancel`, { method: "POST" }), `You cancelled your request to ${waiting.adviser.name}.`)} />
+      ) : (
+        <>
+          <Notice>Your agreement needs an adviser to set your fee. Choose your adviser now so they can draft it.</Notice>
+          <LatestDecline my={data} />
+          <ChooseAdviser my={data} onSent={async (n) => { setSent(n); await reload(); }} />
+        </>
+      )}
+    </View>
+  );
+}
+
+/** Set when a client goes on to the dashboard because no adviser was taking clients, so Home does not send them back. */
+export const adviserStep = { passed: false };
+
+/**
+ * The step between a finished set-up and the dashboard: the client asks one of the firm's advisers to take them on.
+ * The dashboard opens once they have asked (the adviser may reply later), or straight away if nobody is taking clients.
+ */
+export function ChooseAdviserStepScreen() {
+  const navigation = useNavigation<ClientNav>();
+  const { session, refreshUser } = useSession();
+  const { data, error, refreshing, reload } = useLoad(() => api<MyAdvisor>("/me/advisor"));
+  const advisers = useLoad(() => api<AdviserListing[]>("/advisers"));
+  const { busy, note, fail, act } = useAct(reload);
+  const [sent, setSent] = useState("");
+  const [opening, setOpening] = useState(false);
+  if (!data) return <Screen>{error ? <><ErrorNote message={error} /><Button label="Try again" onPress={reload} /></> : <Loading />}</Screen>;
+  const waiting = data.requests[0];
+  const chosen = !!data.active || !!waiting;
+  const noneTaking = advisers.data?.length === 0;
+  const toDashboard = async () => {
+    if (!chosen) adviserStep.passed = true;
+    if (session?.user.client_status === "onboarding") {
+      // The rest of the app opens once the server confirms the account is active.
+      setOpening(true);
+      await refreshUser().finally(() => setOpening(false));
+    } else navigation.navigate("ClientTabs");
+  };
+  return (
+    <Screen edges={["bottom"]} onRefresh={() => { void reload(); void advisers.reload(); }} refreshing={refreshing}>
+      <H1 sub="Your account is set up. One last step before your dashboard: ask an adviser to take you on. Your records open to them only once they accept.">
+        Choose your adviser
+      </H1>
+      {!!(note || (sent && data.requests.length)) && <Notice>{note || sent}</Notice>}
+      {!!fail && <ErrorNote message={fail} />}
+      {data.active ? (
+        <Card title={`Your adviser: ${data.active.adviser.name}`} icon="person-circle-outline" sub={data.active.adviser.firm} style={{ marginBottom: 14 }}>
+          <Body muted small>You can see and manage this under Adviser.</Body>
         </Card>
       ) : waiting ? (
         <WaitingCard a={waiting} busy={busy === "cancel"}
@@ -793,7 +862,17 @@ export function AdviserDuringSetup() {
           <ChooseAdviser my={data} onSent={async (n) => { setSent(n); await reload(); }} />
         </>
       )}
-    </View>
+      {(chosen || noneTaking) && (
+        <View style={{ marginTop: 14 }}>
+          <Body muted small style={{ marginBottom: 8 }}>
+            {data.active ? "Your adviser can now send you recommendations."
+              : chosen ? "You don't need to wait for their reply."
+              : "You can choose an adviser later under Adviser."}
+          </Body>
+          <Button label="Go to my dashboard" icon="arrow-forward" busy={opening} onPress={toDashboard} />
+        </View>
+      )}
+    </Screen>
   );
 }
 

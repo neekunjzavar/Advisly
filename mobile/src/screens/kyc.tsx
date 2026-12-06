@@ -10,7 +10,8 @@ import { API_URL, api, authHeaders, encodePhoto, type Photo } from "../api";
 import { demoIdentity } from "../demo";
 import { useTheme } from "../theme";
 import { Badge, Body, Button, Card, Checkbox, ErrorNote, Field, Loading, Notice, Rows, Steps } from "../ui";
-import { aadhaarProblem, groupAadhaar, nameProblem, normalisePan, panProblem, parseDob, readableDate } from "../validation";
+import { DobField } from "../datepicker";
+import { aadhaarProblem, groupAadhaar, nameProblem, normalisePan, panProblem, parseDob } from "../validation";
 
 interface Check { key: string; pass: boolean | null; detail: string; step: string; source: string }
 interface Session {
@@ -103,9 +104,9 @@ function Details({ id, category, initialName, demo, onState }: { id: string; cat
   return (
     <>
       <Field label="Full name" value={f.name} onChangeText={(v) => set("name", v)} hint="Exactly as printed on your PAN card" error={show("name")} />
-      <Field label="Date of birth" value={f.dob} onChangeText={(v) => set("dob", v)} keyboardType="numbers-and-punctuation"
-        placeholder="DD/MM/YYYY" maxLength={10} autoCorrect={false} error={show("dob")}
-        hint={dob.iso ? `Reads as ${readableDate(dob.iso)}` : "Day, month, year, like 05/10/1995"} />
+      {/* A chosen date is checked straight away (for example, under 18), not only on submit. */}
+      <DobField label="Date of birth" value={f.dob} onChange={(v) => set("dob", v)}
+        error={show("dob") ?? (f.dob && dob.problem ? dob.problem : undefined)} hint={f.dob ? "Tap to change" : "Tap to choose the year, then the month and day"} />
       <Field label="PAN" value={f.pan} onChangeText={(v) => set("pan", v)} autoCapitalize="characters" autoCorrect={false} spellCheck={false}
         autoComplete="off" maxLength={14} error={show("pan")} style={{ fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace" }}
         hint={demo ? "Demo mode: a made-up PAN, filled in for you" : pan.length === 10 ? `Reads as ${pan}` : "5 letters, 4 numbers, 1 letter, like ABCPE1234F"} />

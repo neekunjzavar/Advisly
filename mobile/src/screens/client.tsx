@@ -10,6 +10,7 @@ import { useLoad, useSession } from "../session";
 import { useTheme } from "../theme";
 import { orderText } from "../legs";
 import type { ClientDetail, Proposal } from "../types";
+import { adviserStep, type MyAdvisor } from "./advisory";
 import { StartPortfolio } from "./holdings";
 import { AllocationBar, Badge, Body, Button, Card, DriftBands, Empty, ErrorNote, H1, inr, inrShort, Loading, Notice, Rows, Screen, Stat, StatSheet, StatusBadge, titleCase } from "../ui";
 
@@ -85,6 +86,20 @@ export function ClientHome() {
   const { data, error, refreshing, reload } = useLoad(() => api<ClientDetail>(`/clients/${id}`), [id]);
   // Refresh when coming back from adding holdings or finishing onboarding.
   useEffect(() => navigation.addListener("focus", () => { void reload(); }), [navigation, reload]);
+  // Choosing an adviser comes between a finished set-up and the dashboard, so a client who has never asked one goes there first.
+  // Checked again whenever Home shows, so the Android back button cannot skip the step.
+  const active = data?.client.status === "active";
+  useEffect(() => {
+    if (!active) return;
+    const check = () => {
+      if (adviserStep.passed) return;
+      api<MyAdvisor>("/me/advisor").then((my) => {
+        if (!my.active && my.requests.length === 0 && !my.ever_asked && !adviserStep.passed) navigation.navigate("ChooseAdviser");
+      }).catch(() => undefined);
+    };
+    check();
+    return navigation.addListener("focus", check);
+  }, [active, navigation]);
 
   if (!data) return <Screen>{error ? <><ErrorNote message={error} /><Button label="Try again" onPress={reload} /></> : <Loading />}</Screen>;
   const v = data.valuation;

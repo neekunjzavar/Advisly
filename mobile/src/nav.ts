@@ -18,6 +18,8 @@ export type ClientStack = {
   ClientTabs: NavigatorScreenParams<ClientTabs> | undefined;
   Advice: { id: string };
   Onboarding: undefined;
+  /** The adviser step between a finished set-up and the dashboard. */
+  ChooseAdviser: undefined;
   /** focus "holdings" opens the screen at the holdings list instead of the top. */
   Holdings: { focus?: "holdings" } | undefined;
   AddHolding: undefined;

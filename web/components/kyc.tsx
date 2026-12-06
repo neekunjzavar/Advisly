@@ -3,6 +3,7 @@ import { Camera, Check, CircleHelp, Download, FileImage, Fingerprint, Landmark, 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Badge, Button, Card, ErrorNote, Field, inputClass, Loading } from "@/components/ui";
 import { api, rawRequest, upload, useApi, type Schemas } from "@/lib/api";
+import { DobPicker } from "@/components/date-picker";
 import { aadhaarProblem, demoIdentity, dobProblem, nameProblem, panProblem } from "@/lib/identity";
 import { cn } from "@/lib/utils";
 
@@ -256,9 +257,8 @@ function DetailsStep({ id, onState, initialName, category, demo }: { id: string;
         </div>
         <div className="text-sm">
           <label htmlFor="kyc-date_of_birth" className="mb-1.5 block font-medium">Date of birth</label>
-          <input id="kyc-date_of_birth" className={cn(inputClass, bad("date_of_birth"))} type="date" value={form.date_of_birth}
-            onChange={(e) => set("date_of_birth", e.target.value)} onBlur={blur("date_of_birth")} max={new Date().toISOString().slice(0, 10)}
-            aria-invalid={!!show("date_of_birth")} aria-describedby={describe("date_of_birth")} />
+          <DobPicker id="kyc-date_of_birth" value={form.date_of_birth} onChange={(v) => set("date_of_birth", v)} onBlur={blur("date_of_birth")}
+            invalid={!!show("date_of_birth")} describedBy={describe("date_of_birth")} />
           {note("date_of_birth")}
         </div>
         <div className="text-sm">

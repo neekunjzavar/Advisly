@@ -35,11 +35,19 @@ interface Board {
 
 const SOURCE: Record<string, string> = { nse: "NSE", amfi: "AMFI NAV", manual: "Declared NAV", simulated: "Simulated" };
 
+/** "3:29 pm" for a price from today, "20 Nov, 3:29 pm" for an older one, both in India time. */
+export function priceTime(at: Date) {
+  const opts = { timeZone: "Asia/Kolkata" } as const;
+  const day = (d: Date) => d.toLocaleDateString("en-CA", opts);
+  const time = at.toLocaleTimeString("en-IN", { ...opts, hour: "numeric", minute: "2-digit" });
+  return day(at) === day(new Date()) ? time : `${at.toLocaleDateString("en-IN", { ...opts, day: "numeric", month: "short" })}, ${time}`;
+}
+
 /** Where a price came from, and when, in a few words. */
 export function sourceLabel(q: Pick<Quote, "source" | "price_at">) {
   const at = q.price_at ? new Date(q.price_at) : null;
   const when = !at ? "" : q.source === "amfi" ? ` · ${at.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}`
-    : ` · ${at.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`;
+    : ` · ${priceTime(at)}`;
   return `${SOURCE[q.source] ?? q.source}${q.source === "simulated" ? "" : when}`;
 }
 

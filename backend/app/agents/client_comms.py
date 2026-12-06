@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from .. import trading
 from ..compliance.fees import inr
 from ..llm.guard import indian_grouping, ungrounded_amounts
-from ..models import Client, Proposal
+from ..models import Client, Instrument, Proposal
 from .base import run_agent
 
 PROHIBITED: list[tuple[str, re.Pattern]] = [
@@ -15,6 +15,15 @@ PROHIBITED: list[tuple[str, re.Pattern]] = [
     ("unverified past performance", re.compile(r"\b(?:returned|delivered|earned|generated)\s+\d+(?:\.\d+)?\s?%", re.I)),
     ("implied SEBI endorsement", re.compile(r"\bSEBI[- ](?:approved|certified|endorsed|recommended)\b", re.I)),
 ]
+
+
+_SIGN_OFF = re.compile(r"\n\s*(?:best|warm|kind)?\s*(?:regards|wishes|sincerely|thanks|thank you|yours[\w ]*)[,!.]?\s*(?:\n.*)?\Z",
+                       re.I | re.S)
+
+
+def without_sign_off(text: str) -> str:
+    """Drops a closing "Best regards, [Your Name]": the app shows who the advice is from."""
+    return _SIGN_OFF.sub("", text).rstrip()
 
 
 def lint(text: str) -> list[str]:
@@ -28,9 +37,30 @@ def has_preamble(text: str) -> bool:
     return re.match(r"\s*(here is|here's|here are|sure|certainly|below is|okay|ok,)\b", text, re.I) is not None
 
 
-def quality_problems(text: str, first_name: str, amounts: list[float] | None = None) -> list[str]:
+_CLASS_WORDS = {"equity": "equity", "equities": "equity", "stocks": "equity", "shares": "equity", "debt": "debt", "bonds": "debt",
+                "bond": "debt", "gold": "alternatives", "alternatives": "alternatives", "alternative": "alternatives", "cash": "cash"}
+_CLASS = r"(equity|equities|stocks|shares|debt|bonds?|gold|alternatives?|cash)"
+_LOWER = re.compile(r"\b(?:reduc\w*|lower\w*|cut\w*|trim\w*|decreas\w*)\s+(?:your\s+|the\s+|our\s+)?(?:share\s+of\s+|exposure\s+to\s+)?" + _CLASS, re.I)
+_RAISE = re.compile(r"\b(?:increas\w*|rais\w*|boost\w*|add\w*\s+to|top\w*\s+up)\s+(?:your\s+|the\s+|our\s+)?(?:share\s+of\s+|exposure\s+to\s+)?" + _CLASS, re.I)
+
+
+def misstated_classes(text: str, sold: set[str], bought: set[str]) -> list[str]:
+    """Asset classes the note says are cut or raised when no trade does that: "sell an equity fund to reduce debt"."""
+    wrong = []
+    for pattern, moved, verb in ((_LOWER, sold, "reduces"), (_RAISE, bought, "raises")):
+        for m in pattern.finditer(text):
+            cls = _CLASS_WORDS[m.group(1).lower()]
+            if cls not in moved:
+                wrong.append(f"says it {verb} {m.group(1).lower()}, but no trade does")
+    return wrong
+
+
+def quality_problems(text: str, first_name: str, amounts: list[float] | None = None,
+                     classes: tuple[set[str], set[str]] | None = None) -> list[str]:
     """Reject drafts that are not fit to send, even if they say nothing unlawful."""
     problems = []
+    if classes is not None:
+        problems += misstated_classes(text, *classes)
     if amounts is not None and (invented := ungrounded_amounts(text, list(amounts))):
         problems.append(f"amounts not in the basket: {', '.join(invented)}")
     if re.search(r"\[[^\]]*\]|<[^>]*>|\{[^}]*\}", text):
@@ -64,18 +94,27 @@ def explain(db: Session, proposal: Proposal, trigger: str = "adviser") -> str:
     client = db.get(Client, proposal.client_id)
     with run_agent(db, client.firm_id, "client_comms", trigger, proposal.id) as ctx:
         fallback = template_note(client, proposal)
-        # Exactly what will be traded: whole shares for stocks and ETFs, a rupee amount for funds.
+        # Exactly what will be traded (whole shares for stocks and ETFs, a rupee amount for funds), with each one's asset
+        # class, so the note cannot say a sale of an equity fund cuts debt.
+        cls = {leg["instrument_id"]: (ins.asset_class if (ins := db.get(Instrument, leg["instrument_id"])) else "")
+               for leg in proposal.legs}
         legs = "; ".join(trading.describe(leg) for leg in proposal.legs)
+        kinds = "; ".join(f"{leg['name']} is {cls[leg['instrument_id']] or 'of unknown class'}" for leg in proposal.legs)
+        sold = {cls[leg["instrument_id"]] for leg in proposal.legs if leg["side"] == "sell"}
+        bought = {cls[leg["instrument_id"]] for leg in proposal.legs if leg["side"] == "buy"}
         first = client.name.split()[0]
         system = (f"You are an Indian investment adviser writing directly to your client, {first}. Output only the note itself, "
                   f"starting with 'Hi {first},'. Plain language, under 90 words. This is a recommendation and nothing has "
                   "happened yet: say what you recommend and why, using words like 'I recommend'. Never promise returns, never "
-                  "quote past performance, and never suggest the recommendation may not suit them.")
-        draft = ctx.llm_text("explain", system, f"First name: {client.name.split()[0]}\nReason: {proposal.summary}\nTrades: {legs}",
-                             lambda: fallback)
+                  "quote past performance, and never suggest the recommendation may not suit them. A sale lowers the asset class "
+                  "of what is sold and a purchase raises the class of what is bought; never say a trade moves any other class. "
+                  "Do not sign off: the app shows who it is from.")
+        draft = ctx.llm_text("explain", system, f"First name: {first}\nReason: {proposal.summary}\nTrades: {legs}\n"
+                             f"Asset classes: {kinds}", lambda: fallback)
+        draft = without_sign_off(draft)
         sells = sum(leg["amount"] for leg in proposal.legs if leg["side"] == "sell")
         buys = sum(leg["amount"] for leg in proposal.legs if leg["side"] == "buy")
-        hits = lint(draft) + quality_problems(draft, first, [leg["amount"] for leg in proposal.legs] + [sells, buys])
+        hits = lint(draft) + quality_problems(draft, first, [leg["amount"] for leg in proposal.legs] + [sells, buys], (sold, bought))
         if hits:
             ctx.step("filter_blocked", ", ".join(hits))
             ctx.audit("comms.blocked", proposal.id, hits=hits, draft=draft)

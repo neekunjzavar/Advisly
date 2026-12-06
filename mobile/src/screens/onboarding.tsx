@@ -1,8 +1,11 @@
 // Onboarding on the phone: identity, risk conversation, signing the risk profile, the agreement and eSign.
 import { Ionicons } from "@expo/vector-icons";
+import { useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { api } from "../api";
+import type { ClientStack } from "../nav";
 import type { ClientDetail } from "../types";
 import { useSession } from "../session";
 import { useTheme } from "../theme";
@@ -206,8 +209,8 @@ function SwitchToDemo({ id, client, onDone }: { id: string; client: ClientDetail
 
 export function OnboardingScreen() {
   const { c } = useTheme();
-  const { session, refreshUser } = useSession();
-  const [opening, setOpening] = useState(false);
+  const { session } = useSession();
+  const navigation = useNavigation<NativeStackNavigationProp<ClientStack>>();
   const { offered } = useDemoMode();
   const id = session!.user.client_id!;
   const [data, setData] = useState<ClientDetail | null>(null);
@@ -263,14 +266,15 @@ export function OnboardingScreen() {
       {ob?.status === "failed" && <ErrorNote message={`Onboarding is on hold: ${ob.blocked_reason ?? "please contact your adviser."}`} />}
       {ob?.status === "completed" && (
         <Card title="Your account is active" icon="checkmark-done-outline" tone="good">
-          <Body>Your identity is verified and your risk profile and agreement are signed. Your adviser can now send you recommendations, and you will be notified when one arrives.</Body>
+          <Body>Your identity is verified and your risk profile and agreement are signed. Next, choose the adviser you want to work with.</Body>
           {session?.user.client_status === "onboarding" && (
-            // The rest of the app opens once the server confirms the account is active.
-            <Button label="Go to my portfolio" busy={opening} onPress={() => { setOpening(true); void refreshUser().finally(() => setOpening(false)); }} />
+            // The adviser step comes before the rest of the app opens.
+            <Button label="Next: choose your adviser" icon="arrow-forward" onPress={() => navigation.navigate("ChooseAdviser")} />
           )}
         </Card>
       )}
-      {ob?.status !== "completed" && <AdviserDuringSetup />}
+      {/* Advisers are chosen after set-up; the one exception is an agreement waiting for an adviser's fee terms. */}
+      {ob?.status === "running" && ob.current_step === "agreement" && <AdviserDuringSetup />}
       {!!data.client.demo && ob?.status !== "completed" && (
         <DemoNotice>
           Demo account. Identity record checks run on simulated results and pass, and the agreement is drafted from the standard fee without an

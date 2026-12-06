@@ -16,7 +16,7 @@ import { loadNavState, saveNavState } from "./src/navstate";
 import { AccountScreen, ChangePasswordScreen, LockScreen } from "./src/screens/account";
 import { AdviserApply } from "./src/screens/apply";
 import {
-  AdviceInbox, AdviceScreen, AdvisorHome, AdvisorRecommendations, ClientRequests, MyAdviserScreen, MyClients, PortfolioCheckScreen, RecommendationScreen,
+  AdviceInbox, AdviceScreen, AdvisorHome, AdvisorRecommendations, ChooseAdviserStepScreen, ClientRequests, MyAdviserScreen, MyClients, PortfolioCheckScreen, RecommendationScreen,
   WorkspaceScreen,
 } from "./src/screens/advisory";
 import { AcceptInvite, Forgot, Reset, SignIn, SignUp, Welcome } from "./src/screens/auth";
@@ -198,6 +198,7 @@ function Root() {
               </Pressable>
             ),
           })} />
+          <ClientNav.Screen name="ChooseAdviser" component={ChooseAdviserStepScreen} options={{ title: "Your adviser" }} />
           <ClientNav.Screen name="Account" component={AccountScreen} options={{ title: "Account" }} />
           <ClientNav.Screen name="ChangePassword" component={ChangePasswordScreen} options={{ title: "" }} />
         </ClientNav.Navigator>
@@ -205,6 +206,9 @@ function Root() {
         <ClientNav.Navigator screenOptions={header} initialRouteName={session.user.client_id ? "ClientTabs" : "ClientTabs"}>
           <ClientNav.Screen name="ClientTabs" component={ClientTabs} options={{ headerShown: false }} />
           <ClientNav.Screen name="Onboarding" component={OnboardingScreen} options={{ title: "Onboarding" }} />
+          {/* Reached from Home before the dashboard; it has its own way on, so no back gesture. */}
+          <ClientNav.Screen name="ChooseAdviser" component={ChooseAdviserStepScreen}
+            options={{ title: "Your adviser", headerBackVisible: false, headerLeft: () => null, gestureEnabled: false }} />
           <ClientNav.Screen name="Advice" component={AdviceScreen} options={{ title: "Advice" }} />
           <ClientNav.Screen name="Holdings" component={HoldingsScreen} options={{ title: "Investments" }} />
           <ClientNav.Screen name="AddHolding" component={AddHoldingScreen} options={{ title: "Add a holding" }} />

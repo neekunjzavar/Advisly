@@ -1,6 +1,8 @@
 "use client";
 import { ChevronRight, CloudDownload, Layers, Plus, Search, Trash2, Wallet, X } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
+import { DatePicker } from "@/components/date-picker";
+import { priceTime } from "@/components/market";
 import { Badge, Button, Card, Empty, ErrorNote, inputClass, Loading, Notice, Table, Td } from "@/components/ui";
 import { api, useApi } from "@/lib/api";
 import { amountHint, parseRupees, readableDate } from "@/lib/money";
@@ -64,7 +66,7 @@ function priceLine(i: Listing) {
   if (i.price == null) return "Live price when you pick it";
   const at = i.price_at ? new Date(i.price_at) : null;
   const when = !at ? "" : i.source === "amfi" ? ` · ${at.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}`
-    : i.source === "nse" ? ` · ${at.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}` : "";
+    : i.source === "nse" ? ` · ${priceTime(at)}` : "";
   return `${PRICE_SOURCE[i.source] ?? i.source}${when}`;
 }
 
@@ -234,8 +236,9 @@ function AddHolding({ clientId, onAdded }: { clientId: string; onAdded: (h: Hold
         )}
         <div className="text-sm">
           <label htmlFor="holding-date" className="mb-1.5 block font-medium">When you bought it</label>
-          <input id="holding-date" type="date" className={inputClass} value={bought} max={today()} min="1990-01-01" onChange={(e) => setBought(e.target.value)} />
-          {show("bought") ?? <p className="mt-1.5 text-xs text-ink-3">{bought ? `Reads as ${readableDate(bought)}` : "The price on that day becomes your cost"}</p>}
+          <DatePicker id="holding-date" value={bought} onChange={setBought} fromYear={1990} toYear={new Date().getFullYear()} noFuture todayButton
+            placeholder="Choose the date you bought it" invalid={!!show("bought")} />
+          {show("bought") ?? <p className="mt-1.5 text-xs text-ink-3">The price on that day becomes your cost</p>}
         </div>
       </div>
       {error && <ErrorNote message={error} />}

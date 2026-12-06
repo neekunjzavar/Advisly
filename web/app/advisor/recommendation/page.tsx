@@ -1,5 +1,5 @@
 "use client";
-import { Calculator, History, RotateCcw, Send, ShieldCheck, Trash2 } from "lucide-react";
+import { Calculator, History, RotateCcw, Send, ShieldCheck, Sparkles, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ImpactPanel, MessageThread, PageState, RecommendationBadge, RecommendationBody, SaveIndicator, useAutosave,
@@ -123,6 +123,7 @@ function Editor({ rec, onSaved }: { rec: Recommendation; onSaved: (r: Recommenda
   const [impact, setImpact] = useState<Impact | null>(null);
   const [checks, setChecks] = useState<GateCheck[] | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [noteDrafted, setNoteDrafted] = useState(false);
   const target = useMemo(() => ({ kind: "recommendation", ref_id: rec.id, client_id: rec.client_id }), [rec.id, rec.client_id]);
   const { state, savedAt, retry } = useAutosave(target, form, section, ready);
   const formRef = useRef<HTMLDivElement>(null);
@@ -175,6 +176,15 @@ function Editor({ rec, onSaved }: { rec: Recommendation; onSaved: (r: Recommenda
     const r = await api<{ checks: GateCheck[] }>(`/proposals/${rec.id}/preview-gate`, { method: "POST" });
     setChecks(r.checks);
   });
+  // The agent drafts the note into the field; the adviser reads and corrects it before it can go out.
+  const writeNote = () => run("note", async () => {
+    await persist();
+    const r = await api<Recommendation>(`/recommendations/${rec.id}/note`, { method: "POST" });
+    set("client_note", r.client_note);
+    setNoteDrafted(true);
+    onSaved(r);
+    setTimeout(() => document.getElementById("sec-note")?.focus(), 50);
+  });
   const publish = () => run("publish", async () => {
     await persist();
     onSaved(await api<Recommendation>(`/recommendations/${rec.id}/publish`, { method: "POST" }));
@@ -182,6 +192,7 @@ function Editor({ rec, onSaved }: { rec: Recommendation; onSaved: (r: Recommenda
   });
 
   const rationaleShort = form.rationale.trim().length < 20;
+  const noNote = !form.client_note.trim();
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div ref={formRef} className="space-y-5">
@@ -254,8 +265,15 @@ function Editor({ rec, onSaved }: { rec: Recommendation; onSaved: (r: Recommenda
               </div>
             </div>
             <div>
-              <label htmlFor="sec-note" className="mb-1 block text-sm font-medium">Note in plain words <span className="font-normal text-ink-3">(optional; written for you on publishing if left empty)</span></label>
-              <textarea id="sec-note" rows={3} maxLength={4000} className={inputClass} value={form.client_note} onFocus={focus("note")} onChange={(e) => set("client_note", e.target.value)} />
+              <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+                <label htmlFor="sec-note" className="block text-sm font-medium">Note in plain words <span className="font-normal text-ink-3">(required; the client reads this first)</span></label>
+                <Button size="sm" variant="ghost" icon={Sparkles} busy={busy === "note"} disabled={!!busy || !form.legs.length} onClick={writeNote}>
+                  {form.client_note.trim() ? "Draft it again" : "Draft it for me"}
+                </Button>
+              </div>
+              <textarea id="sec-note" rows={5} maxLength={4000} className={inputClass} value={form.client_note} onFocus={focus("note")}
+                onChange={(e) => { set("client_note", e.target.value); setNoteDrafted(false); }} />
+              {noteDrafted && <p className="mt-1 text-xs text-ink-3">Drafted by the AI from the trades. Read it and correct anything before you publish: you are responsible for what the client reads.</p>}
             </div>
           </div>
         </Card>
@@ -268,7 +286,7 @@ function Editor({ rec, onSaved }: { rec: Recommendation; onSaved: (r: Recommenda
             <Button variant="secondary" className="w-full" icon={Calculator} busy={busy === "impact"} disabled={!!busy || !form.legs.length} onClick={estimate}>Estimate impact</Button>
             <Button variant="secondary" className="w-full" icon={ShieldCheck} busy={busy === "checks"} disabled={!!busy || !form.legs.length} onClick={preview}>Run compliance checks</Button>
             {!confirming ? (
-              <Button className="w-full" icon={Send} disabled={!!busy || !form.legs.length || rationaleShort} onClick={() => setConfirming(true)}>Publish to client</Button>
+              <Button className="w-full" icon={Send} disabled={!!busy || !form.legs.length || rationaleShort || noNote} onClick={() => setConfirming(true)}>Publish to client</Button>
             ) : (
               <div className="rounded-lg border border-brand-line bg-brand-soft/50 p-3 text-sm">
                 <p>The client will be notified and can approve, decline or ask a question. Publishing places no trade.</p>
@@ -278,7 +296,9 @@ function Editor({ rec, onSaved }: { rec: Recommendation; onSaved: (r: Recommenda
                 </div>
               </div>
             )}
-            {!form.legs.length && <p className="text-xs text-ink-3">Add at least one trade.</p>}
+            {!form.legs.length ? <p className="text-xs text-ink-3">Add at least one trade.</p>
+              : rationaleShort ? <p className="text-xs text-ink-3">Write the rationale: at least 20 characters.</p>
+              : noNote && <p className="text-xs text-ink-3">Add the note in plain words, or have it drafted and read it.</p>}
           </div>
         </Card>
         {impact && <Card title="Expected impact"><div className="pb-3"><ImpactPanel impact={impact} /></div></Card>}
@@ -347,7 +367,9 @@ export default function RecommendationPage() {
         <>
           <PageHeader back={{ href: `/advisor/client/?id=${data.client_id}&tab=advice`, label: data.client_name }}
             title={data.status === "proposed" ? (data.version ? "Revise recommendation" : "Draft recommendation") : data.summary}
-            subtitle={data.origin === "system" ? "Started from a system proposal. Review it, explain it and publish it, or leave it." : `For ${data.client_name}. Drafts are private until you publish.`}
+            subtitle={data.status !== "proposed" ? `For ${data.client_name}. Version ${data.version}, as the client sees it.`
+              : data.origin === "system" ? "Started from a system proposal. Review it, explain it and publish it, or leave it."
+              : `For ${data.client_name}. Drafts are private until you publish.`}
             action={<RecommendationBadge rec={data} />} />
           {data.status === "proposed" ? <Editor rec={data} onSaved={update} /> : <Published rec={data} onChange={update} />}
         </>

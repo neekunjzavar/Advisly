@@ -351,10 +351,11 @@ export default function OnboardingPage() {
       {ob?.status === "completed" && (
         <Card title="Advisory is active" icon={BadgeCheck} className="border-[color-mix(in_srgb,var(--good-ink)_30%,transparent)]">
           <p className="text-sm text-ink-2">Identity is verified, the risk profile and agreement are signed, and every step is on the audit ledger.</p>
-          {isClient && <Button className="mt-4 mb-2" onClick={() => router.push("/portal/")}>Go to my portfolio</Button>}
+          {isClient && <Button className="mt-4 mb-2" onClick={() => router.push("/onboarding/adviser/")}>Next: choose your adviser</Button>}
         </Card>
       )}
-      {isClient && ob?.status !== "completed" && <AdviserDuringSetup />}
+      {/* Advisers are chosen after set-up; the one exception is an agreement waiting for an adviser's fee terms. */}
+      {isClient && ob?.status === "running" && ob.current_step === "agreement" && <AdviserDuringSetup />}
       {ob?.status === "running" && ob.current_step === "kyc" && <KycWizard key={String(!!data.client.demo)} id={id} clientName={data.client.name} category={data.client.category} demo={!!data.client.demo} onDone={reload} />}
       {ob?.status === "running" && ob.current_step === "risk_profile" && <RiskChat id={id} onDone={reload} />}
       {ob?.status === "running" && ob.current_step === "risk_signoff" && data.risk_profile && <SignRisk id={id} profile={data.risk_profile} canSign={isClient} onDone={reload} />}

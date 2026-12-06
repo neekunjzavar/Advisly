@@ -384,8 +384,12 @@ def content_hash(p: Proposal) -> str:
     return hashlib.sha256(canonical([p.legs, p.summary, p.rationale, p.risks, p.assumptions, p.client_note]).encode()).hexdigest()
 
 
-def publish(db: Session, proposal: Proposal, adviser: User) -> RecommendationVersion:
-    """Send the reviewed draft to the client. Never trades."""
+def publish(db: Session, proposal: Proposal, adviser: User, note_required: bool = False) -> RecommendationVersion:
+    """Send the reviewed draft to the client. Never trades.
+
+    note_required: the adviser must have the note in plain words in front of them before it goes out, written by them or
+    drafted by the agent and read, so no model-written text reaches a client unseen. Older API callers that approve a
+    system proposal still get the filtered draft written for them."""
     from .agents import client_comms
 
     if proposal.status != DRAFT:
@@ -394,7 +398,14 @@ def publish(db: Session, proposal: Proposal, adviser: User) -> RecommendationVer
         raise HTTPException(422, "Add at least one trade before publishing.")
     if len(proposal.rationale.strip()) < 20:
         raise HTTPException(422, "Write a rationale of at least 20 characters: why this is right for the client.")
+    if note_required and not proposal.client_note.strip():
+        raise HTTPException(422, "Add the note in plain words before publishing. Write it yourself, or have it drafted and read it.")
     client = db.get(Client, proposal.client_id)
+    # Giving the advice is itself what the segregation rule forbids, so it is stopped here and not only at execution.
+    from .agents.gatekeeper import segregation_issue
+
+    if issue := segregation_issue(db.get(Firm, client.firm_id), client.family):
+        raise HTTPException(422, f"This advice cannot be published. {issue}")
     if not proposal.client_note:
         client_comms.explain(db, proposal)
     impact = estimate_impact(db, client, proposal.legs)

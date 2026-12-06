@@ -6,7 +6,10 @@ import { Avatar, Badge, Button, Card, Empty, ErrorNote, Notice, inputClass } fro
 import { api, useApi } from "@/lib/api";
 import { cn, dateTime, day } from "@/lib/utils";
 
-export interface MyAdvisor { active: Assignment | null; requests: Assignment[]; declined: Assignment[]; history: Assignment[]; will_see: string[] }
+export interface MyAdvisor { active: Assignment | null; requests: Assignment[]; declined: Assignment[]; history: Assignment[]; ever_asked: boolean; will_see: string[] }
+
+/** Set when a client goes on to the dashboard because no adviser was taking clients, so the dashboard does not send them back. */
+export const ADVISER_STEP_PASSED = "advisly:adviser-step-passed";
 
 /** One adviser as a client sees them in the list. */
 export interface AdviserListing {
@@ -154,8 +157,8 @@ export function LatestDecline({ my }: { my: MyAdvisor }) {
 }
 
 /**
- * While a client is still setting up their account the rest of the portal is hidden, so choosing an adviser
- * happens here, on the set-up screen.
+ * Clients choose their adviser after set-up. This shows on the set-up screen only when the agreement is waiting
+ * for an adviser to set the fee, because without one nobody can draft it.
  */
 export function AdviserDuringSetup() {
   const { data, reload } = useApi<MyAdvisor>("/me/advisor", { live: true });
@@ -172,13 +175,14 @@ export function AdviserDuringSetup() {
         <Card title="Your adviser" icon={Handshake}>
           <div className="flex items-center gap-3 pb-3">
             <Avatar name={data.active.adviser.name} />
-            <p className="text-sm"><span className="font-medium">{data.active.adviser.name}</span> · {data.active.adviser.firm}. Once your account is set up, you can see and manage this under My adviser.</p>
+            <p className="text-sm"><span className="font-medium">{data.active.adviser.name}</span> · {data.active.adviser.firm} will set your fee and draft your agreement.</p>
           </div>
         </Card>
       ) : data.requests[0] ? (
         <WaitingRequest a={data.requests[0]} onDone={done} />
       ) : (
         <>
+          <Notice>Your agreement needs an adviser to set your fee. Choose your adviser now so they can draft it.</Notice>
           <LatestDecline my={data} />
           <ChooseAdviser my={data} onDone={done} />
         </>

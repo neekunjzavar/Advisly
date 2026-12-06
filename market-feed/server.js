@@ -22,6 +22,7 @@ const nse = new NseIndia();
 const SYMBOL = /^[A-Z0-9&\-]{1,20}$/;
 const prevClose = new Map(); // symbol -> { day, value, name }
 
+const IST_OFFSET_MS = 330 * 60 * 1000;
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 
 async function details(symbol) {
@@ -50,7 +51,9 @@ async function quote(symbol) {
     const closes = await history(symbol, 10);
     prev = closes.filter((c) => c.date < today()).at(-1)?.close ?? null;
   }
-  return { symbol, name, price: Number(last[1]), prev_close: prev, at: new Date(last[0]).toISOString() };
+  // NSE's chart points carry India's wall-clock time written as if it were UTC (a 3:29 pm IST trade arrives as 15:29Z),
+  // so the offset is taken back off to give the real instant.
+  return { symbol, name, price: Number(last[1]), prev_close: prev, at: new Date(last[0] - IST_OFFSET_MS).toISOString() };
 }
 
 // --- Every listed stock and ETF, from NSE's own published lists (refreshed daily) --------------------------

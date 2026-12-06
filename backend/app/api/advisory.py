@@ -76,6 +76,8 @@ def my_advisor(p: Principal = Depends(require_roles("client")), db: Session = De
             "requests": [advisory.assignment_payload(r, db, for_client=True) for r in rows if r.status == "requested"],
             "declined": [advisory.assignment_payload(r, db, for_client=True) for r in rows if r.status == "declined"][:3],
             "history": [advisory.assignment_payload(r, db, for_client=True) for r in rows if r.status in ("ended",)],
+            # False until the client first asks an adviser, so the apps can show the adviser step right after set-up.
+            "ever_asked": bool(rows),
             "will_see": advisory.SHARED_WITH_ADVISER}
 
 
@@ -637,10 +639,25 @@ def impact(proposal_id: str, p: Principal = Depends(adviser_only), db: Session =
     return advisory.estimate_impact(db, x.client, x.legs)
 
 
+@router.post("/recommendations/{proposal_id}/note", tags=["Advisory"],
+             summary="Draft the note in plain words for the adviser to read and edit. Publishes nothing")
+def draft_note(proposal_id: str, p: Principal = Depends(adviser_only), db: Session = Depends(get_db)):
+    from ..agents import client_comms
+
+    x = _recommendation(db, proposal_id, p)
+    if x.status != advisory.DRAFT:
+        raise HTTPException(409, "Only a draft can be edited. Revise a published recommendation first.")
+    if not x.legs:
+        raise HTTPException(422, "Add at least one trade first: the note explains the trades.")
+    client_comms.explain(db, x)
+    db.commit()
+    return _full(db, x, p)
+
+
 @router.post("/recommendations/{proposal_id}/publish", tags=["Advisory"], summary="Send the recommendation to the client. Never trades")
 def publish(proposal_id: str, p: Principal = Depends(adviser_only), db: Session = Depends(get_db)):
     x = _recommendation(db, proposal_id, p)
-    advisory.publish(db, x, _me(p))
+    advisory.publish(db, x, _me(p), note_required=True)
     db.query(Draft).filter_by(user_id=_me(p).id, kind="recommendation", ref_id=x.id).delete()
     db.commit()
     return _full(db, x, p)

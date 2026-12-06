@@ -119,8 +119,10 @@ class TestAssignment:
     def test_client_asks_adviser_accepts_and_both_sides_see_it(self, api, db, people, sent_push):
         cid, ch = new_client(api)
         h = asha(api)
+        assert api.get("/v1/me/advisor", headers=ch).json()["ever_asked"] is False
         row = ask(api, ch, h, "Hello")
         mine = api.get("/v1/me/advisor", headers=ch).json()
+        assert mine["ever_asked"] is True
         assert mine["active"] is None and mine["requests"][0]["adviser"]["name"] == "Asha Rao"
         assert mine["requests"][0]["adviser"]["firm"] == "Northstar Sandbox Advisors LLP" and mine["requests"][0]["will_see"]
         incoming = [r for r in api.get("/v1/advisor/requests", headers=h).json() if r["status"] == "requested"]
@@ -218,7 +220,8 @@ class TestRecommendations:
 
     def _draft(self, api, db, cid, h, **extra):
         body = {"summary": "Start an SIP-style core holding",
-                "legs": [{"instrument_id": a_fund(db).id, "side": "buy", "amount": 25_000, "reason": "Core equity"}], **extra}
+                "legs": [{"instrument_id": a_fund(db).id, "side": "buy", "amount": 25_000, "reason": "Core equity"}],
+                "client_note": "I recommend starting a core holding with ₹25,000.", **extra}
         r = api.post(f"/v1/advisor/clients/{cid}/recommendations", json=body, headers=h)
         assert r.status_code == 201, r.text
         return r.json()
@@ -248,6 +251,20 @@ class TestRecommendations:
         assert db.get(Proposal, draft["id"]).client_confirmed_at is None  # publishing placed no trade
         inbox = api.get("/v1/me/advice", headers=ch).json()
         assert inbox[0]["rationale"].startswith("You have cash idle") and inbox[0]["can_respond"]
+
+    def test_publish_needs_a_note_the_adviser_has_seen(self, api, db, people):
+        cid, ch, h = self._client_with_adviser(api, db)
+        draft = self._draft(api, db, cid, h, client_note="", rationale="A low-cost core fund suits your long horizon.")
+        r = api.post(f"/v1/recommendations/{draft['id']}/publish", headers=h)
+        assert r.status_code == 422 and "note in plain words" in r.text
+        assert api.get("/v1/me/advice", headers=ch).json() == []
+        # Drafting the note publishes nothing: the adviser reads it on the draft first.
+        r = api.post(f"/v1/recommendations/{draft['id']}/note", headers=h)
+        assert r.status_code == 200 and r.json()["status"] == "proposed" and r.json()["client_note"]
+        assert api.get("/v1/me/advice", headers=ch).json() == []
+        assert api.post(f"/v1/recommendations/{draft['id']}/note", headers=ch).status_code == 403
+        assert api.post(f"/v1/recommendations/{draft['id']}/publish", headers=h).status_code == 200
+        assert api.post(f"/v1/recommendations/{draft['id']}/note", headers=h).status_code == 409
 
     def test_revising_keeps_the_client_on_the_published_version(self, api, db, people):
         cid, ch, h = self._client_with_adviser(api, db)

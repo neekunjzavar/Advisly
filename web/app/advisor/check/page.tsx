@@ -93,7 +93,7 @@ function Result({ f, onDismissed }: { f: Finding; onDismissed: () => void }) {
             {!!f.low_research_holdings?.length && (
               <p className="text-ink-2">Weak research scores: {f.low_research_holdings.map((h) => `${h.name} (${h.research_score})`).join(", ")}.</p>
             )}
-            <p className="text-xs text-ink-3">Estimates from today&apos;s simulated prices. Sells take the least-taxed units first. You can change every trade in the draft.</p>
+            <p className="text-xs text-ink-3">Estimates from today&apos;s prices. Sells take the least-taxed units first. You can change every trade in the draft.</p>
             {!dismissing ? (
               <div className="flex flex-wrap gap-2">
                 <Button icon={FilePlus2} busy={busy === "accept"} disabled={!!busy} onClick={accept}>Approve analysis and start a draft</Button>

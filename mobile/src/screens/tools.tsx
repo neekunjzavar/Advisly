@@ -5,6 +5,7 @@ import { Linking, Pressable, Text, TextInput, View } from "react-native";
 import { api } from "../api";
 import { useLoad } from "../session";
 import { useTheme } from "../theme";
+import { priceTime } from "../pricetime";
 import type { Proposal } from "../types";
 import { Badge, Body, Button, Card, Empty, ErrorNote, Field, H1, inr, Loading, Notice, Screen, Stat, StatSheet, StatusBadge, titleCase } from "../ui";
 
@@ -125,7 +126,7 @@ function TaxResult({ f, onDismissed, onOpen, onClient }: {
             <Stat label="Estimated net saving" value={inr(f.estimated_saving ?? 0)} />
           </StatSheet>
           <Body muted small style={{ marginTop: 8 }}>
-            Estimates from today&apos;s simulated prices and the gains on file, including {f.includes}. Each sale is paired with a buy of a similar
+            Estimates from today&apos;s prices and the gains on file, including {f.includes}. Each sale is paired with a buy of a similar
             fund, so the allocation stays where it is. You can change every trade in the draft.
           </Body>
           {!dismissing ? (
@@ -361,7 +362,7 @@ function sourceLabel(q: { source: string; price_at: string | null }) {
   const at = q.price_at ? new Date(q.price_at) : null;
   const when = !at || q.source === "simulated" ? "" : q.source === "amfi"
     ? ` · ${at.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}`
-    : ` · ${at.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`;
+    : ` · ${priceTime(at)}`;
   return `${SOURCE[q.source] ?? q.source}${when}`;
 }
 

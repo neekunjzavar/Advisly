@@ -458,6 +458,18 @@ class TestGatekeeper:
         assert api.get(f"/v1/proposals/{p.id}", headers=login("adviser")).json()["orders"] == []
         assert "gate.blocked" in {e.action for e in ledger.load_chain(db, p.firm_id)}
 
+    def test_advice_to_a_distribution_family_cannot_be_published(self, api, login, db):
+        p = proposal_for(db, "Rohit Kapoor")
+        h = login("adviser")
+        leg = next(leg for leg in p.legs if leg["side"] == "sell")
+        r = api.post(f"/v1/advisor/clients/{p.client_id}/recommendations", headers=h, json={
+            "summary": "Trim equity", "rationale": "Equity is well above the agreed band for this profile.",
+            "client_note": "Hi Rohit, I recommend trimming equity.",
+            "legs": [{"instrument_id": leg["instrument_id"], "side": "sell", "amount": 10_000, "reason": "Trim"}]})
+        assert r.status_code == 201, r.text
+        r = api.post(f"/v1/recommendations/{r.json()['id']}/publish", headers=h)
+        assert r.status_code == 422 and "distribution relationship" in r.text
+
     def test_regular_plan_buy_is_blocked(self, api, login, db):
         p = proposal_for(db, "Rohit Kapoor")
         legs = [dict(leg) for leg in p.legs]
@@ -729,6 +741,26 @@ class TestAgents:
         real_model_draft = 'Here is a short, warm note from Priya to her client: "Dear [Client], I wanted to touch base."'
         problems = client_comms.quality_problems(real_model_draft, "Arjun")
         assert {"unfilled placeholder", "not addressed to the client", "includes the model's own preamble"} <= set(problems)
+
+    def test_comms_quality_gate_rejects_a_trade_described_against_the_wrong_asset_class(self):
+        # A real llama3.1 draft: the Mirae sale is equity, yet the note said it reduces debt.
+        wrong = ("Hi Rohit, I suggest redeeming units of Mirae Asset Large Cap Fund to reduce debt exposure, "
+                 "and investing in HDFC Short Term Fund.")
+        assert client_comms.quality_problems(wrong, "Rohit", classes=({"equity"}, {"debt", "alternatives"})) == [
+            "says it reduces debt, but no trade does"]
+        right = "Hi Rohit, I recommend selling part of your large-cap fund to trim equity and adding to debt and gold."
+        assert client_comms.quality_problems(right, "Rohit", classes=({"equity"}, {"debt", "alternatives"})) == []
+
+    def test_a_model_sign_off_is_dropped_before_the_quality_gate(self):
+        draft = "Hi Priya,\n\nI recommend trimming equity.\n\nBest regards,\n[Your Name]"
+        assert client_comms.without_sign_off(draft) == "Hi Priya,\n\nI recommend trimming equity."
+        assert client_comms.without_sign_off("Hi Priya, thank you for asking. I recommend X.") == "Hi Priya, thank you for asking. I recommend X."
+
+    def test_copilot_answers_do_not_talk_about_their_tools(self):
+        from app.agents.copilot import without_tool_talk
+        assert without_tool_talk("According to the tool results, you must disclose AI use.") == "You must disclose AI use."
+        assert without_tool_talk("Based on the data provided: fees are capped.") == "Fees are capped."
+        assert without_tool_talk("Priya Nair: equity is above the band.") == "Priya Nair: equity is above the band."
 
     def test_bad_news_is_not_softened_by_a_blank_model_read(self, db):
         from app.agents import research

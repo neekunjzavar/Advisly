@@ -114,7 +114,7 @@ function Result({ f, onDismissed }: { f: Finding; onDismissed: () => void }) {
               <div className="rounded-lg border border-line p-3"><dt className="text-ink-3">After booking the losses</dt><dd className="tabular font-semibold">{rupees(f.tax_after)}</dd></div>
               <div className="rounded-lg border border-line p-3"><dt className="text-ink-3">Estimated net saving</dt><dd className="tabular font-semibold">{rupees(f.estimated_saving)}</dd></div>
             </dl>
-            <p className="text-xs text-ink-3">Estimates from today&apos;s simulated prices and the gains on file, including {f.includes}. Each sale is paired with a buy of a similar fund, so the allocation stays where it is. You can change every trade in the draft.</p>
+            <p className="text-xs text-ink-3">Estimates from today&apos;s prices and the gains on file, including {f.includes}. Each sale is paired with a buy of a similar fund, so the allocation stays where it is. You can change every trade in the draft.</p>
             {!dismissing ? (
               <div className="flex flex-wrap gap-2">
                 <Button icon={FilePlus2} busy={busy === "accept"} disabled={!!busy} onClick={accept}>Approve analysis and start a draft</Button>
