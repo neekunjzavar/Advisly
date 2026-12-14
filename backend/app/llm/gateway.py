@@ -204,8 +204,9 @@ class Gateway:
             "max_tokens": max_tokens,
             "messages": [{"role": "system", "content": system}, *messages],
             "temperature": 0,  # the same words must give the same reading
-            "seed": 7,
         }
+        if self.settings.vllm_seed >= 0:
+            body["seed"] = self.settings.vllm_seed
         if schema is not None:
             body["response_format"] = {"type": "json_schema", "json_schema": {"name": "output", "schema": schema}}
         if self.settings.vllm_keep_alive:
