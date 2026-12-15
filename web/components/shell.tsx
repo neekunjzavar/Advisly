@@ -72,7 +72,7 @@ const setupNav = (user: SessionUser) => [{ group: "", items: [
   { href: setupUrl(user), label: "Set up your account", Icon: ClipboardCheck },
 ] }];
 
-const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/reset-password", "/terms", "/privacy", "/advisors"];
+const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/reset-password", "/terms", "/privacy", "/account-deletion", "/advisors"];
 const CLIENT_PATHS = ["/portal", "/onboarding", "/account"];
 const ADVISER_ONLY = ["/advisor/"];
 const NOT_FOR_ADVISERS = ["/clients", "/proposals", "/agents", "/compliance", "/billing", "/audit", "/developer", "/team"];
@@ -82,13 +82,14 @@ interface SystemStatus {
   llm_provider: string;
   llm_model: string;
   llm_available: boolean;
+  llm_host?: string;
 }
 
 function aiStatus(s: SystemStatus | null): { label: string; ok: boolean | null } {
   if (!s) return { label: "Checking AI model", ok: null };
   if (s.llm_provider === "offline") return { label: "AI off: rule-based fallbacks", ok: false };
   if (!s.llm_available) return { label: "AI model unreachable: fallbacks", ok: false };
-  if (s.llm_provider === "vllm") return { label: `Private model · ${s.llm_model}`, ok: true };
+  if (s.llm_provider === "vllm") return { label: `${s.llm_host === "google" ? "Gemini API" : "Private model"} · ${s.llm_model}`, ok: true };
   return { label: "Claude API", ok: true };
 }
 

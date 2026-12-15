@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     vllm_api_key: str = ""
     llm_timeout_seconds: float = 120.0  # a self-hosted model can take over a minute to load
     vllm_keep_alive: str = ""  # Ollama only, for example 30m. Leave blank on vLLM.
+    data_region: str = "India"  # where the database runs; the Privacy Notice quotes it
     vllm_seed: int = 7  # fixed for repeatable answers; a negative value leaves it out (Gemini rejects the field)
 
     # Execution router (Go). Blank uses the in-process Python router.

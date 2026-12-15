@@ -88,7 +88,7 @@ export default function PrivacyPage() {
 
           <Section n={6} title="Where it is stored and how it is protected">
             <List items={[
-              "Your data is stored in India.",
+              `Your data is stored in ${f.data_region}.`,
               "PAN and face templates are encrypted in the database. Passwords are stored only as salted one-way hashes.",
               "Staff see only what their role needs. Trades need both an adviser's approval and your confirmation.",
               "Every action is written to a tamper-evident audit log. Its fingerprints are lodged with an independent witness, so a later edit would be detected.",
@@ -116,6 +116,10 @@ export default function PrivacyPage() {
             <p>
               Write to <Mail to={f.firm.privacy_email} /> from your registered email address. We reply within 30 days. If
               you are not satisfied with our response, you can complain to the Data Protection Board of India.
+            </p>
+            <p>
+              To close your account and have your data erased, see{" "}
+              <Link prefetch={false} href="/account-deletion/" className="font-medium text-brand underline underline-offset-2">Delete your account</Link>.
             </p>
           </Section>
 

@@ -272,7 +272,7 @@ class TestLegal:
         facts = api.get("/v1/legal").json()
         assert facts["rules"]["fee_flat_cap_rupees"] == 151_000 and facts["rules"]["record_retention_years"] == 5
         assert facts["firm"]["sebi_reg_no"] and facts["terms_version"] and facts["privacy_version"]
-        assert facts["ai"]["provider"] in ("anthropic", "self_hosted", "none")
+        assert facts["ai"]["provider"] in ("anthropic", "google", "self_hosted", "none")
 
     def test_signup_records_which_versions_were_accepted(self, api, db):
         from app.api.legal import PRIVACY_VERSION, TERMS_VERSION

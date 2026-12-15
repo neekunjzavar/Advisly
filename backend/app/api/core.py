@@ -66,7 +66,10 @@ def system_status(_: Principal = Depends(get_principal)):
     from ..integrations import ocr, vision
     from ..workflows import durable
 
+    from .legal import ai_processing
+
     return {"llm_provider": gw.provider, "llm_model": gw.model, "llm_available": gw.available(),
+            "llm_host": ai_processing()["provider"],
             "router": "go" if settings.router_url else "in-process",
             "workflows": "temporal" if durable.bridge.enabled else "database",
             "audit_anchor": anchor.backend() or "none",

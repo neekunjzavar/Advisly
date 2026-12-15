@@ -12,7 +12,8 @@ export type LegalFacts = {
   sandbox: boolean;
   firm: { name: string; sebi_reg_no: string; grievance_email: string; privacy_email: string };
   rules: { pack: string; fee_flat_cap_rupees: number; fee_aua_cap_pct: number; grievance_days: number; record_retention_years: number; risk_review_months: number };
-  ai: { provider: "anthropic" | "self_hosted" | "none"; where: string; cross_border: boolean; summary: string };
+  ai: { provider: "anthropic" | "google" | "self_hosted" | "none"; where: string; cross_border: boolean; summary: string };
+  data_region: string;
   email_delivery: "smtp" | "sandbox";
 };
 

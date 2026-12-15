@@ -1,5 +1,7 @@
 """Facts the Terms of Service and Privacy Notice quote, served from the same settings and rule pack the platform
 enforces, so the published documents cannot drift from what the software actually does."""
+from urllib.parse import urlparse
+
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -25,6 +27,11 @@ def ai_processing() -> dict:
                 "cross_border": True,
                 "summary": "Requests to the AI model go to Anthropic PBC in the United States. Anthropic does not "
                            "train its models on this data under its commercial terms."}
+    if provider == "vllm" and (urlparse(get_settings().vllm_base_url).hostname or "").endswith(".googleapis.com"):
+        return {"provider": "google", "where": "Google LLC (Gemini API), United States", "cross_border": True,
+                "summary": "Requests to the AI model go to Google's Gemini API, run by Google LLC in the United States. "
+                           "On Google's free tier Google may use this data to improve its products, so this deployment "
+                           "runs on fictional data only."}
     if provider == "vllm":
         return {"provider": "self_hosted", "where": "The adviser's own servers", "cross_border": False,
                 "summary": "The AI model runs on the adviser's own servers. Nothing is sent to an outside AI company."}
@@ -48,5 +55,6 @@ def legal(db: Session = Depends(get_db)):
                   "fee_aua_cap_pct": float(pack.fee_aua_cap_pct), "grievance_days": pack.grievance_atr_days,
                   "record_retention_years": pack.record_retention_years, "risk_review_months": pack.risk_review_months},
         "ai": ai_processing(),
+        "data_region": s.data_region,
         "email_delivery": "smtp" if s.smtp_host else "sandbox",
     }
