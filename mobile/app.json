@@ -21,7 +21,8 @@
         "expo-image-picker",
         {
           "photosPermission": "Advisly lets you choose a photo of your PAN or Aadhaar card for identity verification.",
-          "cameraPermission": "Advisly uses the camera to photograph your PAN and Aadhaar cards."
+          "cameraPermission": "Advisly uses the camera to photograph your PAN and Aadhaar cards.",
+          "microphonePermission": false
         }
       ],
       [
@@ -38,7 +39,7 @@
       ]
     ],
     "ios": {
-      "bundleIdentifier": "com.magellan.ria",
+      "bundleIdentifier": "com.wildcatterventures.advisly",
       "supportsTablet": false,
       "infoPlist": {
         "NSCameraUsageDescription": "Advisly uses the camera to photograph your PAN and Aadhaar cards and for the video identity check required by SEBI KYC rules.",
@@ -46,13 +47,21 @@
       }
     },
     "android": {
-      "package": "com.magellan.ria",
+      "package": "com.wildcatterventures.advisly",
       "permissions": [
         "android.permission.CAMERA",
         "android.permission.USE_BIOMETRIC",
         "android.permission.POST_NOTIFICATIONS",
-        "android.permission.RECORD_AUDIO",
         "android.permission.USE_FINGERPRINT"
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "monochromeImage": "./assets/adaptive-icon-mono.png",
+        "backgroundColor": "#921B14"
+      },
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW"
       ]
     },
     "extra": {
@@ -60,6 +69,7 @@
         "projectId": "4a8cd4a1-3da9-472d-8c16-64b8facc306c"
       }
     },
-    "owner": "neekunj"
+    "owner": "neekunj",
+    "icon": "./assets/icon.png"
   }
 }
